@@ -1,0 +1,277 @@
+# Architecture : Ramadan en famille
+
+- **Statut :** validé le 30 décembre 2026
+- **Date :** 30 décembre 2026
+- **Référence :** [PRD.md](PRD.md)
+
+## 1. Principes
+
+1. **Simple :** deux personnes et 37 jours. Le moins de services et de code possible.
+2. **Gratuit au départ :** aucun abonnement technique obligatoire pour 20 familles.
+3. **Privé par défaut :** on ne stocke que ce qui est nécessaire.
+4. **La base de données fait respecter les droits**, pas seulement l'interface.
+5. **Prêt pour les stores :** le même code doit pouvoir être emballé pour iPhone et Android.
+
+## 2. Vue d'ensemble
+
+```text
+Téléphone ou ordinateur
+  Application web installable (React)
+  - calcule les horaires sur l'appareil
+  - crée les cartes à partager sur l'appareil
+        |
+        | HTTPS
+        v
+Cloudflare : fichiers de l'application
+Supabase (région UE)
+  - Auth : connexion
+  - PostgreSQL + RLS : données et droits
+  - Edge Functions : paiement, webhooks, notifications
+        |
+        +--> Stripe : paiement et factures
+        +--> Services push d'Apple, Google et Mozilla
+```
+
+## 3. Stack et justification
+
+| Besoin | Choix | Pourquoi | Écarté |
+|---|---|---|---|
+| Interface | React, TypeScript strict, Vite | Très répandu, simple à tester, donne des fichiers statiques faciles à emballer pour les stores | Next.js : rendu serveur inutile ici |
+| Style | Tailwind CSS | Rapide et cohérent | Grosse bibliothèque de composants |
+| Application installable | PWA avec `vite-plugin-pwa` | Écran d'accueil, hors ligne, notifications | Application native dès la V1 : trop long |
+| Données côté client | TanStack Query | Cache et états de chargement fiables | Gestion d'état globale : pas nécessaire |
+| Validation | Zod | Mêmes règles pour les formulaires et les fonctions serveur | Validation écrite à la main |
+| Données, connexion, serveur | Supabase, région UE | PostgreSQL, authentification et fonctions réunis | Serveur maison : plus de maintenance |
+| Hébergement | Cloudflare, fichiers statiques | Requêtes statiques gratuites et illimitées | Vercel Hobby : interdit pour un usage commercial |
+| Horaires | `adhan` (licence MIT) | Calcul sur l'appareil, hors ligne, sans envoyer la position | API externe : dépendance et fuite de position |
+| Paiement | Stripe Checkout et portail client | Aucune carte bancaire chez nous, résiliation incluse | Formulaire de paiement maison |
+| Tests | Vitest, Testing Library, Playwright, pgTAP | Logique, écrans, parcours complets, droits en base | |
+| Stores, plus tard | Capacitor | Réutilise l'application web | Réécriture native |
+
+### Limites des offres gratuites
+
+| Service | Limite connue | Conséquence |
+|---|---|---|
+| Supabase | 500 Mo de base, 50 000 utilisateurs actifs par mois, 2 projets actifs | Large pour 20 familles. Un projet de test, un projet public |
+| Supabase | Projet mis en pause après 7 jours de faible activité | Vérification quotidienne, surtout avant le lancement |
+| Supabase | Service d'e-mails intégré : 2 messages par heure, non prévu pour la production | Ne peut pas servir à la connexion par e-mail |
+| Cloudflare | 100 000 requêtes dynamiques par jour, fichiers statiques illimités | Aucun problème : nous n'utilisons que des fichiers statiques |
+
+**À vérifier avant la mise en ligne :** quota des Edge Functions, sauvegardes de l'offre gratuite Supabase, conditions commerciales de Cloudflare.
+
+## 4. Fonctionnement des 5 fonctionnalités
+
+### F1. Horaires et rappels
+
+- La ville est choisie dans une liste intégrée à l'application. Les horaires sont calculés sur l'appareil.
+- La ville et les réglages restent sur l'appareil.
+- Pour les rappels, l'appareil envoie seulement une liste d'heures d'envoi, jamais la ville.
+- Toutes les minutes, une tâche planifiée cherche les rappels à envoyer. Elle n'appelle la fonction d'envoi que s'il y en a.
+- L'application recalcule la liste à chaque ouverture et à chaque changement de réglage.
+- **Secours :** export d'un fichier calendrier `.ics` avec les horaires du mois.
+
+**Limites acceptées :** un rappel peut arriver en retard. Sur iPhone, il faut iOS 16.4 ou plus et l'application sur l'écran d'accueil.
+
+### F2. Contenu du jour
+
+- Les contenus sont en base et corrigibles sans remettre l'application en ligne.
+- La base refuse de publier un contenu sans source, sans date de validation et, pour un hadith, sans degré.
+- Dans le dépôt public, on ne met que des contenus d'exemple fictifs et signalés comme tels.
+
+### F3. Groupe familial et objectifs
+
+- Un groupe a un propriétaire et jusqu'à 6 membres.
+- Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
+- Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
+- Le recalcul du plan est une fonction pure, testée sans base de données.
+
+### F4. Planning de l'iftar
+
+- Un repas par jour et par groupe : cuisinier, menu, notes, plus une liste de courses.
+- Réservé au Premium et à l'essai. Ensuite, les données existantes restent conservées et visibles, mais ne sont plus modifiables.
+
+### F5. Cartes à partager
+
+- Image créée sur l'appareil, puis envoyée avec le menu de partage du téléphone.
+- Si ce menu n'est pas disponible, l'image est téléchargée.
+- Aucune image n'est stockée sur nos serveurs.
+
+## 5. Modèle de données
+
+Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
+
+| Table | Contenu principal | Qui peut lire |
+|---|---|---|
+| `profiles` | `id`, `display_name`, `created_at` | Soi-même et les membres du même groupe |
+| `consents` | `user_id`, `type`, `version`, `granted_at`, `withdrawn_at` | Soi-même |
+| `families` | `id`, `name`, `owner_id`, `trial_ends_at` | Membres |
+| `family_members` | `family_id`, `user_id`, `role`, `joined_at` | Membres |
+| `invitations` | `family_id`, `token_hash`, `expires_at`, `revoked_at` | Propriétaire, sans le jeton |
+| `goals` | `id`, `family_id` ou `user_id`, `type`, `title`, `target`, `start_date`, `end_date`, `is_active` | Propriétaire de l'objectif, ou membres |
+| `goal_parts` | `goal_id`, `part_number`, `assigned_to`, `completed_at` | Comme l'objectif |
+| `goal_progress` | `goal_id`, `user_id`, `date`, `amount` | Comme l'objectif |
+| `iftar_meals` | `family_id`, `date`, `cook_id`, `menu`, `notes` | Membres |
+| `shopping_items` | `family_id`, `label`, `quantity`, `checked_at` | Membres |
+| `daily_contents` | `day_number`, `verse_ref`, `verse_text`, `hadith_text`, `hadith_source`, `hadith_grade`, `explanation`, `action`, `validated_at`, `published_at` | Tout le monde, si publié |
+| `content_reports` | `content_id`, `message`, `created_at` | Équipe uniquement |
+| `subscriptions` | `family_id`, `payer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end` | Payeur ; les membres voient seulement l'état Premium |
+| `payment_events` | `stripe_event_id`, `type`, `processed_at` | Serveur uniquement |
+| `push_subscriptions` | `user_id`, `endpoint`, clés | Serveur et soi-même |
+| `scheduled_reminders` | `user_id`, `send_at`, `type`, `sent_at` | Serveur et soi-même |
+
+### Règles garanties par la base
+
+- Un objectif appartient à une personne **ou** à un groupe, jamais aux deux.
+- 6 membres maximum par groupe, même si deux personnes rejoignent en même temps.
+- Sans Premium, un seul objectif commun est modifiable. Les autres restent visibles.
+- Un seul essai par propriétaire, même s'il crée un autre groupe.
+- Une personne appartient à un seul groupe en V1.
+- Supprimer un compte efface ses données personnelles. Si le propriétaire part, il transfère le groupe ou le supprime.
+- Les rappels envoyés sont effacés après 7 jours.
+
+### État Premium
+
+Un groupe est Premium si l'une de ces conditions est vraie :
+
+- `trial_ends_at` est dans le futur
+- son abonnement est actif
+
+**Essai :** sans carte bancaire. À la fin, rien n'est prélevé et le groupe redevient gratuit. C'est plus simple, plus honnête, et l'application peut sortir même si le compte de paiement n'est pas encore prêt.
+
+## 6. API
+
+### Accès direct aux données
+
+L'application lit et écrit avec le client Supabase. Les droits sont vérifiés par les règles RLS de chaque table.
+
+### Fonctions en base (opérations sensibles)
+
+| Fonction | Rôle |
+|---|---|
+| `create_family(name)` | Crée le groupe et ajoute le propriétaire |
+| `start_trial(family_id)` | Démarre l'essai une seule fois |
+| `create_invitation(family_id)` | Crée un lien et retourne le jeton une seule fois |
+| `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |
+| `accept_invitation(token)` | Vérifie la validité et la limite, puis ajoute le membre |
+| `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
+| `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
+| `export_my_data()` | Retourne les données de la personne |
+
+### Edge Functions (secrets ou services externes)
+
+| Fonction | Protection | Rôle |
+|---|---|---|
+| `create-checkout` | Utilisateur connecté, membre du groupe | Ouvre la page de paiement Stripe |
+| `customer-portal` | Payeur uniquement | Factures, carte et résiliation |
+| `stripe-webhook` | Signature Stripe vérifiée | Met à jour l'abonnement |
+| `send-reminders` | Secret interne | Envoie les notifications dues |
+| `delete-account` | Utilisateur connecté, confirmation | Supprime le compte et traite l'abonnement en cours |
+
+**Webhooks :** chaque événement est enregistré par son identifiant et traité une seule fois. Seul Stripe peut activer un abonnement, jamais le navigateur.
+
+**Erreurs :** format commun `{ "code": "FAMILY_FULL", "message": "..." }`. Les messages techniques ne sont jamais montrés à l'utilisateur.
+
+## 7. Authentification
+
+- **Sans compte :** horaires, contenu du jour et cartes.
+- **Avec compte :** groupe, objectifs synchronisés, rappels et Premium.
+- **Au lancement :** connexion avec Google ou avec un code reçu par e-mail. Aucun mot de passe à gérer.
+- **Consentement :** demandé avant l'enregistrement de données liées à la pratique religieuse. Il peut être retiré.
+- **Âge :** l'utilisateur déclare avoir au moins 15 ans.
+
+### Connexion par e-mail
+
+L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion. Il faut un service d'envoi externe et un nom de domaine, soit environ 10 € par an.
+
+**Pourquoi ne pas garder Google seul :** cela exclurait les personnes sans compte Google, notamment des grands-parents.
+
+**Prérequis :** acheter le nom de domaine et choisir le service d'envoi avant de développer cette connexion.
+
+**Navigateurs intégrés :** Google peut refuser la connexion dans le navigateur interne d'Instagram ou de TikTok. L'application doit proposer d'ouvrir la page dans Safari ou Chrome.
+
+**Avant l'App Store :** vérifier les règles d'Apple sur la connexion avec un service tiers.
+
+## 8. Sécurité et vie privée
+
+### Droits
+
+- RLS activé sur toutes les tables, accès refusé par défaut.
+- Chaque table a des tests : membre, non-membre, visiteur sans compte.
+- La clé d'administration Supabase n'est utilisée que dans les Edge Functions.
+- Les fonctions en base à droits élevés vérifient l'utilisateur et fixent leur `search_path`.
+
+### Secrets
+
+- Le dépôt est public : aucun secret, aucune donnée réelle, aucune sauvegarde dedans.
+- Secrets stockés dans Supabase et GitHub Actions uniquement.
+- `.env.example` ne contient que des noms et des valeurs fictives.
+- Les variables `VITE_*` sont visibles par tous : jamais de secret dedans.
+
+### Application
+
+- Invitations : jeton aléatoire d'au moins 128 bits, stocké sous forme d'empreinte, valable 7 jours, révocable.
+- Limitation du nombre d'essais sur les invitations, les signalements et le paiement.
+- Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire.
+- Textes des utilisateurs toujours affichés comme du texte, jamais comme du HTML.
+
+### Données personnelles
+
+- Pas de position, de ville ni de date de naissance sur nos serveurs.
+- Notifications neutres : aucun détail familial sur l'écran verrouillé.
+- Journaux sans nom, e-mail, jeton ni contenu des objectifs.
+- Mesure d'usage limitée à des compteurs calculés depuis la base, sans outil de suivi publicitaire.
+- Une analyse d'impact (AIPD) est à faire avant l'ouverture, car la religion est une donnée sensible.
+
+### Sauvegardes
+
+- Export chiffré de la base chaque jour pendant le Ramadan, conservé hors du dépôt.
+- Jamais dans les fichiers produits par GitHub Actions : ceux d'un dépôt public peuvent être téléchargés par d'autres.
+- Une restauration complète est testée avant l'ouverture.
+
+## 9. Environnements et livraison
+
+| Environnement | Base | Usage |
+|---|---|---|
+| Local | Supabase local, avec Docker | Développement et tests |
+| Test | Projet Supabase de test | Vérification avant mise en ligne |
+| Public | Projet Supabase public | Utilisateurs réels |
+
+- Chaque changement de base est une migration versionnée.
+- Une PR doit passer lint, types, tests, build et scans avant fusion.
+- La mise en ligne publique demande une validation manuelle.
+- Retour arrière : remise de la version précédente de l'application. Les migrations restent compatibles avec elle.
+
+## 10. Coûts prévus
+
+| Poste | Coût |
+|---|---|
+| Hébergement, base et connexion Google | 0 € au départ |
+| Nom de domaine | Environ 10 € par an |
+| Stripe | Pas d'abonnement prévu, frais sur chaque paiement à vérifier |
+| App Store, plus tard | 99 $ par an |
+| Google Play, plus tard | 25 $ une fois |
+
+**Important pour les stores :** vendre un abonnement numérique dans une application mobile impose en général le système de paiement d'Apple ou de Google. Ce travail est hors V1.
+
+## 11. Décisions validées
+
+1. Connexion avec Google ou par e-mail, avec un nom de domaine à environ 10 € par an.
+2. Essai de 7 jours sans carte bancaire.
+3. Une personne appartient à un seul groupe familial en V1.
+
+## 12. Risques techniques à tester en premier
+
+1. Rappels sur un vrai iPhone et un vrai Android.
+2. Connexion Google depuis un lien WhatsApp, Instagram et TikTok.
+3. Isolation entre deux familles.
+4. Partage d'une carte avec du texte arabe.
+
+## 13. Sources
+
+- [Vercel : usage non commercial de l'offre Hobby](https://vercel.com/docs/limits/fair-use-guidelines)
+- [Supabase : tarifs et limites](https://supabase.com/pricing)
+- [Supabase : mise en pause des projets](https://supabase.com/docs/guides/platform/free-project-pausing)
+- [Supabase : envoi d'e-mails](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Cloudflare : fichiers statiques](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations)
+- [Adhan JS](https://github.com/batoulapps/adhan-js)
+- [Notifications web sur iPhone](https://documentation.onesignal.com/docs/en/web-push-for-ios)
