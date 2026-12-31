@@ -1,10 +1,66 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 import { App } from './App'
 
-test("affiche le nom de l'application", () => {
-  render(<App />)
+afterEach(cleanup)
 
-  const title = screen.getByRole('heading', { level: 1 })
-  expect(title.textContent).toBe('Ramadan en famille')
+function renderAt(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
+const pageTitle = () => screen.getByRole('heading', { level: 1 })
+const nav = () => screen.getByRole('navigation', { name: 'Navigation principale' })
+const currentLinks = () =>
+  within(nav())
+    .getAllByRole('link')
+    .filter((link) => link.getAttribute('aria-current') === 'page')
+    .map((link) => link.textContent)
+
+describe('navigation', () => {
+  test.each([
+    ['/', 'Aujourd’hui'],
+    ['/mois', 'Mois'],
+    ['/reglages', 'Réglages'],
+  ])('%s ouvre l’écran « %s » et le signale dans la barre', (path, title) => {
+    renderAt(path)
+
+    expect(pageTitle().textContent).toBe(title)
+    expect(currentLinks()).toEqual([title])
+    expect(document.title).toBe(`${title} – Ramadan en famille`)
+  })
+
+  test('la barre fait passer d’un écran à l’autre', () => {
+    renderAt('/')
+
+    for (const title of ['Mois', 'Réglages', 'Aujourd’hui']) {
+      fireEvent.click(within(nav()).getByRole('link', { name: title }))
+      expect(pageTitle().textContent).toBe(title)
+      expect(currentLinks()).toEqual([title])
+    }
+  })
+
+  test('le focus va sur le titre après un changement d’écran, pas à l’ouverture', () => {
+    renderAt('/')
+    expect(document.activeElement).toBe(document.body)
+
+    fireEvent.click(within(nav()).getByRole('link', { name: 'Mois' }))
+    expect(document.activeElement).toBe(pageTitle())
+  })
+})
+
+describe('adresse inconnue', () => {
+  test('affiche « Page introuvable » et permet de revenir', () => {
+    renderAt('/adresse/inconnue')
+
+    expect(pageTitle().textContent).toBe('Page introuvable')
+    expect(currentLinks()).toEqual([])
+
+    fireEvent.click(screen.getByRole('link', { name: 'Voir les horaires du jour' }))
+    expect(pageTitle().textContent).toBe('Aujourd’hui')
+  })
 })

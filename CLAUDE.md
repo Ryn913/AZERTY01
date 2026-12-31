@@ -41,7 +41,7 @@ Ne jamais fusionner sans ce OK. Dire clairement si un test échoue ou n'a pas é
 
 ## Stack
 
-React, TypeScript strict, Vite, Tailwind CSS, TanStack Query, Zod, Supabase, Stripe, Cloudflare. Tests : Vitest, Testing Library, Playwright, pgTAP.
+React, TypeScript strict, Vite, Tailwind CSS, React Router, TanStack Query, Zod, Supabase, Stripe, Cloudflare. Tests : Vitest, Testing Library, Playwright, pgTAP.
 
 Ne pas ajouter de dépendance sans expliquer pourquoi elle est nécessaire.
 

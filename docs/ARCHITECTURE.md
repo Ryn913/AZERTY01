@@ -38,6 +38,7 @@ Supabase (région UE)
 |---|---|---|---|
 | Interface | React, TypeScript strict, Vite | Très répandu, simple à tester, donne des fichiers statiques faciles à emballer pour les stores | Next.js : rendu serveur inutile ici |
 | Style | Tailwind CSS | Rapide et cohérent | Grosse bibliothèque de composants |
+| Navigation | React Router | Très répandu, gère les adresses, le bouton retour et les liens d'invitation | Wouter : plus léger, mais plus de choses à écrire nous-mêmes |
 | Application installable | PWA avec `vite-plugin-pwa` | Écran d'accueil, hors ligne, notifications | Application native dès la V1 : trop long |
 | Données côté client | TanStack Query | Cache et états de chargement fiables | Gestion d'état globale : pas nécessaire |
 | Validation | Zod | Mêmes règles pour les formulaires et les fonctions serveur | Validation écrite à la main |

@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+/* Couleurs provisoires, en attendant le design final. À changer seulement ici. */
+@theme {
+  --color-night: #1b2a4a;
+  --color-mist: #f4f7fb;
+  --color-slate: #4a5670;
+  --color-moon: #cfd9ec;
+  --color-saffron: #f2b33d;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-mist);
+    color: var(--color-night);
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
