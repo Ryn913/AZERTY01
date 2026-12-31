@@ -2,11 +2,17 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { City } from '../features/prayer-times/city'
 import { loadCity } from '../features/prayer-times/cityStorage'
+import { loadSettings, type Settings } from '../features/prayer-times/settings'
 
-/** Affiche l'écran de la ville enregistrée, ou propose d'en choisir une. */
-export function CityGate({ children }: { children: (city: City) => ReactNode }) {
+type CityGateProps = {
+  children: (city: City, settings: Settings) => ReactNode
+}
+
+/** Affiche l'écran avec la ville et les réglages enregistrés, ou propose d'en choisir une. */
+export function CityGate({ children }: CityGateProps) {
   const [city] = useState(loadCity)
-  if (city) return children(city)
+  const [settings] = useState(loadSettings)
+  if (city) return children(city, settings)
 
   return (
     <>

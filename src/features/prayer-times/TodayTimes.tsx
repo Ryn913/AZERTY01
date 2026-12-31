@@ -1,6 +1,6 @@
 import type { City } from './city'
 import { formatCountdown, getNextTime, SHOWN_TIMES, type ShownTime } from './nextTime'
-import { formatTime, getDayTimes, localDate, PROVISIONAL_SETTINGS } from './prayerTimes'
+import { formatTime, getDayTimes, localDate, type TimesSettings } from './prayerTimes'
 import { useNow } from './useNow'
 
 const LABELS: Record<ShownTime, string> = {
@@ -12,12 +12,12 @@ const LABELS: Record<ShownTime, string> = {
   isha: 'Isha',
 }
 
-export function TodayTimes({ city }: { city: City }) {
+export function TodayTimes({ city, settings }: { city: City; settings: TimesSettings }) {
   const now = useNow()
   const { timeZone } = city
   const today = localDate(now, timeZone)
-  const times = getDayTimes(city, today, PROVISIONAL_SETTINGS)
-  const next = getNextTime(city, now, PROVISIONAL_SETTINGS)
+  const times = getDayTimes(city, today, settings)
+  const next = getNextTime(city, now, settings)
   const isNext = (name: ShownTime) =>
     name === next?.name && times?.[name].getTime() === next.time.getTime()
   const isTomorrow = next !== null && localDate(next.time, timeZone) > today
