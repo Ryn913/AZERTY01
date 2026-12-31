@@ -6,6 +6,8 @@ test.use({ serviceWorkers: 'block' })
 test('base coupée : un message clair, des horaires visibles, puis retour à la normale', async ({
   page,
 }) => {
+  // Pendant le Ramadan, c'est la fiche du jour qui prévient : voir daily-content.spec.ts.
+  await page.clock.setFixedTime('2027-01-15T12:00:00Z')
   let isDown = true
   await page.route('https://base-fictive.invalid/**', (route) =>
     isDown

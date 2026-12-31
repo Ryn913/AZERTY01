@@ -1,4 +1,11 @@
-import { QueryClient } from '@tanstack/react-query'
+import { onlineManager, QueryClient } from '@tanstack/react-query'
+
+/** Au-delà, on considère que la base ne répond pas. Compte tous les essais. */
+export const MAX_WAIT_MS = 10_000
+
+// Au départ, TanStack Query se croit toujours connecté : sans cela, ouvrir l'application
+// hors ligne afficherait une panne du serveur.
+onlineManager.setOnline(navigator.onLine)
 
 export function createQueryClient() {
   return new QueryClient({

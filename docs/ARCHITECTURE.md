@@ -84,7 +84,7 @@ Supabase (région UE)
 - Pour les rappels, l'appareil envoie seulement une liste d'heures d'envoi, jamais la ville.
 - Toutes les minutes, une tâche planifiée cherche les rappels à envoyer. Elle n'appelle la fonction d'envoi que s'il y en a.
 - L'application recalcule la liste à chaque ouverture et à chaque changement de réglage.
-- **Secours :** le bouton « Ajouter au calendrier » de la page « Mois » crée un fichier `.ics` sur l'appareil, avec la fin du suhoor (alerte 30 minutes avant) et l'iftar (alerte à l'heure). Le fichier est téléchargé, sauf dans l'application installée sur iPhone : un téléchargement y bloque l'écran, donc elle ouvre le menu de partage. **À vérifier sur un vrai iPhone et un vrai Android.**
+- **Secours :** le bouton « Ajouter au calendrier » de la page « Mois » crée un fichier `.ics` sur l'appareil, avec la fin du suhoor (alerte 30 minutes avant) et l'iftar (alerte à l'heure). Le fichier est téléchargé, sauf dans l'application installée sur iPhone : un téléchargement y bloque l'écran, donc elle ouvre le menu de partage. Essayé sur téléphone le 31 décembre 2026.
 
 **Limites acceptées :** un rappel peut arriver en retard. Sur iPhone, il faut iOS 16.4 ou plus et l'application sur l'écran d'accueil.
 
@@ -95,6 +95,9 @@ Supabase (région UE)
 - Modifier un texte validé demande une nouvelle date de validation, sinon la base refuse.
 - Une fiche avec une date de publication future reste cachée jusqu'à cette date.
 - Dans le dépôt public, on ne met que des contenus d'exemple fictifs et signalés comme tels.
+- La fiche affichée dépend du jour dans la ville et du premier jour choisi dans les réglages. Sans ville, c'est le jour de l'appareil. Elle change à minuit, comme la page « Mois ».
+- L'application refuse d'afficher une fiche incomplète : jamais de hadith sans source ni degré.
+- Une fiche lue est copiée sur l'appareil et reste visible hors ligne. Au retour d'Internet, la base fait foi : une correction remplace la copie, une fiche retirée l'efface.
 
 ### F3. Groupe familial et objectifs
 
@@ -292,7 +295,7 @@ L'application lit la base dont l'adresse est donnée pendant sa construction. Le
 
 - Une clé secrète mise à la place de la clé publique arrête la construction.
 - Les tests automatiques utilisent une fausse adresse ou la base locale, jamais une base en ligne.
-- Si la base ne répond pas en 10 secondes, l'écran « Aujourd'hui » l'indique et propose de réessayer. Les horaires n'en dépendent pas.
+- Si la base ne répond pas en 10 secondes, l'écran « Aujourd'hui » l'indique et propose de réessayer. Les horaires n'en dépendent pas. Pendant le Ramadan, ce message ne s'affiche que si la fiche du jour manque sur l'appareil.
 
 Supabase installe les nouvelles migrations après chaque fusion sur `main`. Aucune table n'est créée ou modifiée à la main sur le site. Réglages du projet de test, dans « Project Settings » puis « Integrations », partie GitHub :
 
