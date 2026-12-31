@@ -101,6 +101,8 @@ Supabase (région UE)
 - Un groupe a un propriétaire et jusqu'à 6 membres.
 - Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
+- Une part libre n'a pas de ligne en base. La prendre crée la ligne, la rendre l'efface.
+- Tous les membres créent et modifient les objectifs communs. Seul le propriétaire du groupe les supprime.
 - Le recalcul du plan est une fonction pure, testée sans base de données.
 
 ### F4. Planning de l'iftar
@@ -143,7 +145,9 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Un objectif appartient à une personne **ou** à un groupe, jamais aux deux.
 - 6 membres maximum par groupe, même si deux personnes rejoignent en même temps.
 - Le propriétaire est noté dans `families.owner_id` et doit être membre du groupe. Il ne peut donc ni partir ni supprimer son compte sans transférer ou supprimer le groupe.
-- Sans Premium, un seul objectif commun est modifiable. Les autres restent visibles.
+- Sans Premium, un seul objectif commun est modifiable : celui marqué `is_active`, au départ le premier créé. On ne peut pas en créer d'autre. Après un essai, les autres restent visibles, en lecture seule.
+- Un objectif personnel ne peut pas devenir commun, ni l'inverse.
+- Une part n'est jamais prise deux fois. Quand un compte est supprimé, ses parts terminées restent, sans nom, et les autres redeviennent libres.
 - Un seul essai par propriétaire, même s'il crée un autre groupe.
 - Une personne appartient à un seul groupe en V1.
 - Supprimer un compte efface ses données personnelles. Si le propriétaire part, il transfère le groupe ou le supprime.
