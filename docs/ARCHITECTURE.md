@@ -139,6 +139,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 
 ### Règles garanties par la base
 
+- Un accord garde sa version et sa date. Un retrait est daté par le serveur et ne s'annule pas : redonner son accord ajoute une ligne.
 - Un objectif appartient à une personne **ou** à un groupe, jamais aux deux.
 - 6 membres maximum par groupe, même si deux personnes rejoignent en même temps.
 - Sans Premium, un seul objectif commun est modifiable. Les autres restent visibles.
