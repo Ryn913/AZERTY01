@@ -59,10 +59,10 @@ D'après leurs fiches publiques, sans test des applications :
 2. Il choisit sa ville et voit tout de suite ses horaires, sans compte.
 3. Il lit le contenu du jour.
 4. Il crée un compte et un groupe familial.
-5. Il commence l'essai de 7 jours et choisit un objectif commun, par exemple finir le Coran.
+5. Il choisit un objectif commun, par exemple finir le Coran.
 6. Il envoie le lien d'invitation sur WhatsApp.
-7. Il organise les iftars de la semaine.
-8. Il s'abonne. Sinon, il garde les horaires, le contenu du jour et les cartes, et voit encore ses objectifs sans pouvoir les modifier.
+7. Il commence l'essai de 7 jours et organise les iftars de la semaine.
+8. Il s'abonne, ou garde gratuitement le groupe et un objectif commun.
 
 ### Le proche invité
 
@@ -92,11 +92,11 @@ D'après leurs fiches publiques, sans test des applications :
 
 **Accepté si :** chaque contenu publié a été validé par une personne formée et ses droits d'utilisation sont vérifiés.
 
-### F3. Groupe familial et objectifs (objectifs en Premium)
+### F3. Groupe familial et objectifs (gratuit, étendu en Premium)
 
 - Groupe privé jusqu'à 6 personnes, invitation par lien qui expire
 - Objectifs personnels, privés par défaut
-- Objectifs communs, gérés par le propriétaire du groupe
+- Un objectif commun gratuit ; plusieurs en Premium
 - Plan de lecture recalculé en cas de retard
 
 **Accepté si :** une personne extérieure ne peut rien voir, et il n'existe aucun classement entre les membres.
@@ -126,14 +126,14 @@ Ce ne sont pas des fonctionnalités pour l'utilisateur, mais elles demandent du 
 
 ## 6. Modèle économique
 
-Décidé le 30 décembre 2026. Le contenu gratuit a changé le 31 décembre ; ce choix est provisoire et sera revu avant la vente.
+Décidé le 30 décembre 2026 :
 
 - **Premium :** 5 € par mois ou 30 € par an. Une seule personne paie pour toute la famille.
 - **Essai :** 7 jours gratuits, sans carte bancaire.
-- **Sans abonnement :** les horaires, le contenu du jour et les cartes. Après l'essai, les objectifs restent visibles et peuvent être effacés, mais plus modifiés.
+- **Sans abonnement après l'essai :** le groupe et un objectif commun restent utilisables, en lecture et modification.
 - **Toujours gratuits :** le Coran et les hadiths.
 
-**Premium au lancement :** objectifs personnels et communs, planning de l'iftar. Le bilan du mois est prévu avant l'Aïd. Les plans personnalisés viendront plus tard et ne seront pas présentés comme disponibles.
+**Premium au lancement :** plusieurs objectifs communs et planning de l'iftar. Le bilan du mois est prévu avant l'Aïd. Les plans personnalisés viendront plus tard et ne seront pas présentés comme disponibles.
 
 ## 7. Hors périmètre de la V1
 
@@ -184,5 +184,5 @@ Décidé le 30 décembre 2026. Le contenu gratuit a changé le 31 décembre ; ce
 | Limites des offres gratuites dépassées | Choisir des outils avec alerte de quota ; suffisant pour l'objectif de 20 familles, à vérifier en phase 2 |
 | Code et idée visibles par tous | Accepté : dépôt public. Scan des secrets obligatoire dans la CI |
 | Rappels peu fiables sur iPhone | Tester en premier, export calendrier en secours |
-| Le gratuit suffit aux familles | Mesurer l'usage de l'iftar et des objectifs, puis ajuster |
+| Le gratuit suffit aux familles | Mesurer l'usage de l'iftar et des objectifs multiples, puis ajuster |
 | Désabonnements après l'Aïd | Offre annuelle, bilan du mois, programme Chawwal |

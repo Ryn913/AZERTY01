@@ -1,17 +1,15 @@
 -- Fin de l'essai gratuit. Seul le serveur l'écrit.
 alter table public.families add column trial_ends_at timestamptz;
 
--- Le groupe de la personne connectée est-il Premium ? Sans groupe : non.
-create function private.is_premium() returns boolean
+create function private.is_premium(family_id uuid) returns boolean
 language sql stable
 set search_path = ''
 as $$
-  select exists (select from public.families where id = private.my_family_id() and trial_ends_at > now());
+  select exists (select from public.families as f where f.id = is_premium.family_id and f.trial_ends_at > now());
 $$;
-grant execute on function private.is_premium() to authenticated;
+grant execute on function private.is_premium(uuid) to authenticated;
 
 -- Objectifs personnels (user_id) ou communs (family_id).
--- Sans Premium, on les voit et on peut les effacer, mais plus les créer ni les modifier.
 create table public.goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles on delete cascade,
@@ -21,6 +19,7 @@ create table public.goals (
   target int not null check (target between 1 and 100000),
   start_date date not null,
   end_date date not null,
+  is_active boolean not null default false, -- l'objectif commun qui reste modifiable sans Premium
   created_at timestamptz not null default now(),
 
   constraint personal_or_shared check (num_nonnulls(user_id, family_id) = 1),
@@ -28,6 +27,48 @@ create table public.goals (
 );
 create index on public.goals (user_id);
 create index on public.goals (family_id);
+create unique index one_active_goal on public.goals (family_id) where is_active;
+
+-- Le premier objectif commun est l'actif. Si deux arrivent en même temps, one_active_goal en refuse un.
+create function private.set_active_goal() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.is_active := new.family_id is not null and not exists (
+    select from public.goals where family_id = new.family_id and is_active
+  );
+  return new;
+end;
+$$;
+
+create trigger set_active_goal
+  before insert on public.goals
+  for each row execute function private.set_active_goal();
+
+-- Prendre des parts et noter son avancée : dans mon objectif, ou dans celui de mon groupe
+-- s'il est actif ou si le groupe est Premium.
+create function private.can_contribute(goal public.goals) returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select coalesce(
+    goal.user_id = auth.uid(),
+    goal.family_id = private.my_family_id() and (goal.is_active or private.is_premium(goal.family_id))
+  );
+$$;
+
+-- Créer, modifier et supprimer : mon objectif, ou celui du groupe dont je suis propriétaire.
+create function private.can_manage(goal public.goals) returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select private.can_contribute(goal) and (
+    goal.user_id is not null
+    or exists (select from public.families as f where f.id = goal.family_id and f.owner_id = auth.uid())
+  );
+$$;
+grant execute on function private.can_contribute(public.goals), private.can_manage(public.goals) to authenticated;
 
 alter table public.goals enable row level security;
 
@@ -35,20 +76,11 @@ create policy "Chacun voit ses objectifs et ceux de son groupe"
   on public.goals for select to authenticated
   using (user_id = (select auth.uid()) or family_id = (select private.my_family_id()));
 create policy "Chacun crée pour soi, le propriétaire pour son groupe"
-  on public.goals for insert to authenticated
-  with check (
-    (select private.is_premium())
-    and (user_id = (select auth.uid()) or family_id in (select id from public.families where owner_id = (select auth.uid())))
-  );
+  on public.goals for insert to authenticated with check (private.can_manage(goals));
 create policy "Chacun modifie ses objectifs, le propriétaire ceux du groupe"
-  on public.goals for update to authenticated
-  using (
-    (select private.is_premium())
-    and (user_id = (select auth.uid()) or family_id in (select id from public.families where owner_id = (select auth.uid())))
-  );
+  on public.goals for update to authenticated using (private.can_manage(goals));
 create policy "Chacun supprime ses objectifs, le propriétaire ceux du groupe"
-  on public.goals for delete to authenticated
-  using (user_id = (select auth.uid()) or family_id in (select id from public.families where owner_id = (select auth.uid())));
+  on public.goals for delete to authenticated using (private.can_manage(goals));
 
 -- Un objectif personnel ne peut pas devenir commun, ni l'inverse.
 grant select, delete,
@@ -123,19 +155,21 @@ create policy "Les parts se voient comme leur objectif"
 create policy "Chacun prend une part libre"
   on public.goal_parts for insert to authenticated
   with check (
-    (select private.is_premium())
-    and assigned_to = (select auth.uid())
-    and part_number <= (select target from public.goals where id = goal_id)
+    assigned_to = (select auth.uid())
+    and (select private.can_contribute(g) and part_number <= g.target from public.goals as g where g.id = goal_id)
   );
 create policy "Chacun coche ses parts"
   on public.goal_parts for update to authenticated
   using (
-    (select private.is_premium())
-    and assigned_to = (select auth.uid())
-    and goal_id in (select id from public.goals)
+    assigned_to = (select auth.uid())
+    and (select private.can_contribute(g) from public.goals as g where g.id = goal_id)
   );
 create policy "Chacun rend ses parts"
-  on public.goal_parts for delete to authenticated using (assigned_to = (select auth.uid()));
+  on public.goal_parts for delete to authenticated
+  using (
+    assigned_to = (select auth.uid())
+    and (select private.can_contribute(g) from public.goals as g where g.id = goal_id)
+  );
 
 grant select, delete, insert (goal_id, part_number), update (completed_at) on public.goal_parts to authenticated;
 
@@ -156,19 +190,21 @@ create policy "L'avancée se voit comme son objectif"
 create policy "Chacun note son avancée"
   on public.goal_progress for insert to authenticated
   with check (
-    (select private.is_premium())
-    and user_id = (select auth.uid())
-    and goal_id in (select id from public.goals)
+    user_id = (select auth.uid())
+    and (select private.can_contribute(g) from public.goals as g where g.id = goal_id)
   );
 create policy "Chacun corrige son avancée"
   on public.goal_progress for update to authenticated
   using (
-    (select private.is_premium())
-    and user_id = (select auth.uid())
-    and goal_id in (select id from public.goals)
+    user_id = (select auth.uid())
+    and (select private.can_contribute(g) from public.goals as g where g.id = goal_id)
   );
 create policy "Chacun efface son avancée"
-  on public.goal_progress for delete to authenticated using (user_id = (select auth.uid()));
+  on public.goal_progress for delete to authenticated
+  using (
+    user_id = (select auth.uid())
+    and (select private.can_contribute(g) from public.goals as g where g.id = goal_id)
+  );
 
 -- L'API réécrit aussi goal_id et date quand elle remplace l'avancée d'un jour.
 grant select, delete, insert (goal_id, date, amount), update (goal_id, date, amount)
