@@ -82,7 +82,7 @@ D'après leurs fiches publiques, sans test des applications :
 
 **Accepté si :** les horaires de 5 villes correspondent à la méthode validée, et les rappels arrivent sur un vrai iPhone et un vrai Android.
 
-**Limite connue :** sur iPhone, les notifications d'une application web demandent iOS 16.4 ou plus et son ajout à l'écran d'accueil. Un export vers le calendrier du téléphone est prévu en secours [À confirmer].
+**Limite connue :** sur iPhone, les notifications d'une application web demandent iOS 16.4 ou plus et son ajout à l'écran d'accueil. Un export vers le calendrier du téléphone sert de secours.
 
 ### F2. Contenu du jour (gratuit)
 
