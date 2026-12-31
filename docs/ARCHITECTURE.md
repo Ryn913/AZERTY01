@@ -168,7 +168,8 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 |---|---|
 | `create_family(name)` | Crée le groupe et ajoute le propriétaire |
 | `start_trial(family_id)` | Démarre l'essai une seule fois |
-| `create_invitation(family_id)` | Crée un lien et retourne le jeton une seule fois |
+| `create_invitation(family_id)` | Propriétaire seulement : crée un lien et retourne le jeton une seule fois |
+| `revoke_invitation(invitation_id)` | Propriétaire seulement : annule un lien |
 | `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |
 | `accept_invitation(token)` | Vérifie la validité et la limite, puis ajoute le membre |
 | `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
@@ -228,7 +229,9 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 ### Application
 
 - Invitations : jeton aléatoire d'au moins 128 bits, stocké sous forme d'empreinte, valable 7 jours, révocable.
+- Un même lien d'invitation sert à plusieurs personnes, jusqu'à 6 membres.
 - Limitation du nombre d'essais sur les invitations, les signalements et le paiement.
+- Invitations : après 10 liens refusés, une heure de blocage. On garde seulement une empreinte du compte ou de l'adresse IP, effacée au premier essai qui suit cette heure. **À vérifier en ligne :** l'adresse IP reçue est bien celle du visiteur.
 - Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire.
 - Textes des utilisateurs toujours affichés comme du texte, jamais comme du HTML.
 
