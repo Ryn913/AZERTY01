@@ -1,6 +1,6 @@
 -- Personnes fictives : 1 (propriétaire) et 3 dans la famille A, 2 dans la famille B, 4 sans groupe.
 begin;
-select plan(90);
+select plan(94);
 
 create function pg_temp.person(n int) returns uuid language sql immutable as $$
   select format('00000000-0000-0000-0000-00000000000%s', n)::uuid;
@@ -96,18 +96,26 @@ select pg_temp.log_in(4);
 select pg_temp.is_shut_out('Une personne sans groupe', 'Perso');
 reset role;
 
--- Objectif commun : à toute la famille, et à elle seule
+-- Objectif commun : à toute la famille, géré par le propriétaire du groupe
 select pg_temp.log_in(3);
-select lives_ok($$ select pg_temp.add_goal('Commun', null, pg_temp.id('A')) $$, 'Un membre crée l''objectif commun');
-select throws_ok($$ select pg_temp.add_goal('Pirate', null, pg_temp.id('B')) $$, '42501', null, 'Pas dans une autre famille');
+select throws_ok($$ select pg_temp.add_goal('Pirate', null, pg_temp.id('A')) $$, '42501', null, 'Un membre ne crée pas d''objectif commun');
+reset role;
+select pg_temp.log_in(1);
+select lives_ok($$ select pg_temp.add_goal('Commun', null, pg_temp.id('A')) $$, 'Le propriétaire, si');
+select throws_ok($$ select pg_temp.add_goal('Pirate', null, pg_temp.id('B')) $$, '42501', null, 'Mais pas dans une autre famille');
+reset role;
+select pg_temp.log_in(3);
+select results_eq($$ select title from public.goals $$, array['Commun'], 'Un membre voit l''objectif');
 select lives_ok($$ select pg_temp.take_part('Commun', n) from generate_series(1, 3) as n $$, 'Il prend trois parts');
 select lives_ok($$ select pg_temp.note('Commun', 1) $$, 'Il note son avancée');
 select lives_ok($$ select pg_temp.correct_note('Commun', 2) $$, 'Il la corrige');
+select is(pg_temp.touched($$ update public.goals set title = 'Pirate' $$), 0, 'Il ne modifie pas l''objectif');
+select is(pg_temp.touched('delete from public.goals'), 0, 'Il ne le supprime pas');
 reset role;
 select pg_temp.log_in(1);
-select results_eq($$ select title from public.goals where family_id is not null $$, array['Commun'], 'Un autre membre voit l''objectif');
-select results_eq($$ select amount from public.goal_progress where goal_id = pg_temp.id('Commun') $$, array[2], 'Et son avancée');
-select is(pg_temp.touched($$ update public.goals set title = 'Commun !' where title = 'Commun' $$), 1, 'Il peut le modifier');
+select results_eq($$ select amount from public.goal_progress where goal_id = pg_temp.id('Commun') $$, array[2],
+  'Le propriétaire voit l''avancée des membres');
+select is(pg_temp.touched($$ update public.goals set title = 'Commun !' where title = 'Commun' $$), 1, 'Il modifie l''objectif');
 reset role;
 select pg_temp.log_in(2);
 select pg_temp.is_shut_out('Une autre famille', 'Commun');
@@ -132,11 +140,13 @@ select is(pg_temp.touched('update public.goal_parts set completed_at = null wher
 select results_eq('select assigned_to from public.goal_parts where part_number = 1', array[pg_temp.person(3)], 'Elle reste à moi');
 update public.goal_parts set completed_at = now() where part_number = 1;
 select is(pg_temp.touched('delete from public.goal_parts where part_number = 3'), 1, 'Je rends une part');
+select throws_ok($$ update public.goal_progress set goal_id = pg_temp.id('Perso') $$, '42501', null,
+  'Mon avancée ne se déplace pas vers l''objectif d''un autre');
+reset role;
+select pg_temp.log_in(1);
 select throws_ok('update public.goals set target = 1 where family_id is not null', 'PGRST',
   '{"code" : "PART_TAKEN", "message" : "Une part au-delà de ce nombre est déjà prise."}', 'Réduire l''objectif n''efface pas une part prise');
 select lives_ok('update public.goals set target = 2 where family_id is not null', 'Sinon, on peut le réduire');
-select throws_ok($$ update public.goal_progress set goal_id = pg_temp.id('Perso') $$, '42501', null,
-  'Mon avancée ne se déplace pas vers l''objectif d''un autre');
 reset role;
 
 -- Sans Premium : un seul objectif commun
@@ -145,9 +155,11 @@ select throws_ok($$ select pg_temp.add_goal('Commun 2', null, pg_temp.id('A')) $
 reset role;
 -- Pendant l'essai : plusieurs
 update public.families set trial_ends_at = now() + interval '7 days' where id = pg_temp.id('A');
-select pg_temp.log_in(3);
+select pg_temp.log_in(1);
 select lives_ok($$ select pg_temp.add_goal('Commun 2', null, pg_temp.id('A')) $$, 'Pendant l''essai, si');
-select lives_ok($$ select pg_temp.take_part('Commun 2', 1) $$, 'Il est modifiable');
+reset role;
+select pg_temp.log_in(3);
+select lives_ok($$ select pg_temp.take_part('Commun 2', 1) $$, 'On y prend des parts');
 select lives_ok($$ select pg_temp.note('Commun 2', 1) $$, 'On y note son avancée');
 reset role;
 select pg_temp.log_in(2);
@@ -158,18 +170,20 @@ reset role;
 update public.families set trial_ends_at = now() where id = pg_temp.id('A');
 select pg_temp.log_in(3);
 select results_eq('select title from public.goals order by title', array['Commun !', 'Commun 2'], 'Après l''essai, tout reste visible');
-select is(pg_temp.touched($$ update public.goals set title = 'X' where title = 'Commun 2' $$), 0, 'Le deuxième n''est plus modifiable');
 select throws_ok($$ select pg_temp.take_part('Commun 2', 2) $$, '42501', null, 'On n''y prend plus de part');
 select is(pg_temp.touched($$ update public.goal_parts set completed_at = now() where goal_id = pg_temp.id('Commun 2') $$), 0, 'On n''y coche plus rien');
 select is(pg_temp.touched($$ delete from public.goal_parts where goal_id = pg_temp.id('Commun 2') $$), 0, 'On n''y rend plus rien');
 select throws_ok($$ select pg_temp.correct_note('Commun 2', 5) $$, '42501', null, 'On n''y corrige plus rien');
 select is(pg_temp.touched($$ delete from public.goal_progress where goal_id = pg_temp.id('Commun 2') $$), 0, 'On n''y efface plus rien');
-select lives_ok($$ select pg_temp.correct_note('Commun', 3) $$, 'Le premier reste modifiable');
+select lives_ok($$ select pg_temp.correct_note('Commun', 3) $$, 'On avance toujours dans le premier');
 reset role;
 
 -- Personne ne contourne la limite
 select pg_temp.log_in(1);
 select throws_ok($$ select pg_temp.note('Commun 2', 5) $$, '42501', null, 'Un autre membre n''y note rien non plus');
+select is(pg_temp.touched($$ update public.goals set title = 'X' where title = 'Commun 2' $$), 0, 'Même le propriétaire ne modifie plus le deuxième');
+select is(pg_temp.touched($$ delete from public.goals where title = 'Commun 2' $$), 0, 'Ni ne le supprime');
+select is(pg_temp.touched($$ update public.goals set title = 'Commun !' where title = 'Commun !' $$), 1, 'Il modifie toujours le premier');
 select throws_ok(query, '42501', null, 'Refusé, même au propriétaire : ' || query)
 from unnest(array[
   'update public.goals set is_active = true',
@@ -193,9 +207,6 @@ from unnest(array[
 reset role;
 
 -- Supprimer
-select pg_temp.log_in(3);
-select is(pg_temp.touched('delete from public.goals where is_active'), 0, 'Un membre ne supprime pas l''objectif commun');
-reset role;
 select pg_temp.log_in(4);
 select pg_temp.add_goal('Perso 4', auth.uid(), null), pg_temp.take_part('Perso 4', 1), pg_temp.note('Perso 4', 1);
 reset role;
