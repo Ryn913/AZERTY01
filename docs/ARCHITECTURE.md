@@ -44,6 +44,7 @@ Supabase (région UE)
 | Validation | Zod | Mêmes règles pour les formulaires et les fonctions serveur | Validation écrite à la main |
 | Données, connexion, serveur | Supabase, région UE | PostgreSQL, authentification et fonctions réunis | Serveur maison : plus de maintenance |
 | Hébergement | Cloudflare, fichiers statiques | Requêtes statiques gratuites et illimitées | Vercel Hobby : interdit pour un usage commercial |
+| Liste des villes | GeoNames, réduite à environ 17 000 villes (licence CC BY 4.0) | Position et fuseau horaire de chaque ville, usage commercial permis | Service de recherche en ligne : il recevrait la ville de l'utilisateur |
 | Horaires | `adhan` (licence MIT) | Calcul sur l'appareil, hors ligne, sans envoyer la position | API externe : dépendance et fuite de position |
 | Paiement | Stripe Checkout et portail client | Aucune carte bancaire chez nous, résiliation incluse | Formulaire de paiement maison |
 | Tests | Vitest, Testing Library, Playwright, pgTAP | Logique, écrans, parcours complets, droits en base | |
@@ -66,6 +67,9 @@ Supabase (région UE)
 
 - La ville est choisie dans une liste intégrée à l'application. Les horaires sont calculés sur l'appareil.
 - La ville et les réglages restent sur l'appareil.
+- La liste est un fichier de notre site, chargé en entier : la recherche se fait sur l'appareil.
+- Le pays s'affiche à côté de la ville, sauf pour les codes `IL` et `EH`, un sujet sensible : seul le nom de la ville apparaît.
+- La mention « Villes : GeoNames » et le lien vers la licence sont obligatoires dans l'application.
 - Pour les rappels, l'appareil envoie seulement une liste d'heures d'envoi, jamais la ville.
 - Toutes les minutes, une tâche planifiée cherche les rappels à envoyer. Elle n'appelle la fonction d'envoi que s'il y en a.
 - L'application recalcule la liste à chaque ouverture et à chaque changement de réglage.
