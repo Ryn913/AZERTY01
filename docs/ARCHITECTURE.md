@@ -309,6 +309,7 @@ La clé de mise en ligne est créée et gardée par Cloudflare : elle n'est ni d
 | Variable de construction `VITE_SUPABASE_URL` | Adresse du projet Supabase de test |
 | Variable de construction `VITE_SUPABASE_PUBLISHABLE_KEY` | Clé publique du projet de test (`sb_publishable_...`) |
 
+- **Fichier manquant :** pendant une mise en ligne, une page peut demander un fichier de l'ancienne version. Le petit programme `worker/index.ts`, lancé par Cloudflare, répond alors « introuvable » (404) au lieu de la page d'accueil. `public/rescue.js` recharge la page une fois, puis affiche un message avec un bouton. Les pages comme `/mois` ouvrent toujours l'application.
 - L'outil `wrangler` n'est pas une dépendance du projet : il sert seulement chez Cloudflare, avec une version fixe à mettre à jour à la main.
 - La version de Node.js vient de `.node-version`.
 - Une future adresse publique, avec son propre nom de domaine, ne sera pas cachée des moteurs de recherche.

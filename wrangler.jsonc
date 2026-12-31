@@ -3,8 +3,11 @@
 {
   "name": "ramadan-en-famille-test",
   "compatibility_date": "2026-12-31",
+  // Répond « introuvable » quand un fichier manque. Les autres demandes ne passent pas par ce programme.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Une adresse comme /mois n'est pas un fichier : l'application s'ouvre et affiche la bonne page.
     "not_found_handling": "single-page-application"
   }
