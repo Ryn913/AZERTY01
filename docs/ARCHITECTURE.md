@@ -211,7 +211,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 
 ### Droits
 
-- RLS activé sur toutes les tables, accès refusé par défaut.
+- RLS activé sur toutes les tables, accès refusé par défaut. La première migration retire les droits que Supabase donne d'office : chaque table et chaque fonction doit ensuite ouvrir les siens (`grant`).
 - Chaque table a des tests : membre, non-membre, visiteur sans compte.
 - La clé d'administration Supabase n'est utilisée que dans les Edge Functions.
 - Les fonctions en base à droits élevés vérifient l'utilisateur et fixent leur `search_path`.

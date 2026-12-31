@@ -59,19 +59,15 @@ Mettre cette liste à jour si elles changent. Node.js 26 est requis.
 | `npm run build` | Construire l'application |
 | `npx playwright install chromium` | Installer le navigateur des tests de parcours, une fois par PC et après une mise à jour de Playwright |
 | `npm run test:e2e` | Tester les parcours complets, en taille téléphone |
+| `npm run db:start` | Lancer Supabase en local (Docker doit être ouvert) |
+| `npm run db:reset` | Recréer la base locale depuis les migrations. Refuse toute base en ligne |
+| `npm run test:db` | Tester la base et les droits, après `db:start` |
+| `npx supabase stop` | Arrêter Supabase en local |
 | `node scripts/build-cities.ts <cities5000.txt>` | Refaire la liste des villes depuis le fichier GeoNames |
 
-La CI (`.github/workflows/ci.yml`) lance lint, types, tests, build et parcours, puis cherche les secrets et les dépendances vulnérables.
+La CI (`.github/workflows/ci.yml`) lance lint, types, tests, build, parcours et droits de la base, puis cherche les secrets et les dépendances vulnérables.
 
 TypeScript reste en 6.0 tant que `typescript-eslint` n'accepte pas la version 7.
-
-Pas encore créées, à ajouter avec leur carte :
-
-| Commande | Rôle |
-|---|---|
-| `npm run test:db` | Tester la base et les droits |
-| `npm run db:start` | Lancer Supabase en local (Docker requis) |
-| `npm run db:reset` | Recréer la base locale. Ne jamais viser une base distante |
 
 ## Structure prévue
 

@@ -12,7 +12,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:db": "supabase test db",
+    "db:start": "supabase start",
+    "db:reset": "node scripts/db-reset.ts"
   },
   "dependencies": {
     "adhan": "^4.4.6",
@@ -34,6 +37,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.3.0",
+    "supabase": "^3.8.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0",
     "typescript-eslint": "^8.79.0",
