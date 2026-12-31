@@ -1,17 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { RetryMessage } from '../components/RetryMessage'
-import { MAX_WAIT_MS } from '../lib/queryClient'
+import { withMaxWait } from '../lib/queryClient'
 
 /** Fait une petite lecture que tout le monde a le droit de faire, même sans compte. */
 async function readDatabase() {
   // Chargé à part : les horaires s'affichent sans attendre ce fichier.
   const { getSupabase } = await import('../lib/supabase')
-  await getSupabase()
-    .from('daily_contents')
-    .select('day_number')
-    .limit(1)
-    .abortSignal(AbortSignal.timeout(MAX_WAIT_MS))
-    .throwOnError()
+  await withMaxWait((signal) =>
+    getSupabase().from('daily_contents').select('day_number').limit(1).abortSignal(signal).throwOnError(),
+  )
   return true
 }
 

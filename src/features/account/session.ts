@@ -1,0 +1,32 @@
+// Chargé à part avec le client Supabase : les autres écrans n'attendent pas ce fichier.
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { withMaxWait } from '../../lib/queryClient'
+import { getSupabase } from '../../lib/supabase'
+
+export type Account = { email: string }
+
+/**
+ * Donne le compte connecté sur cet appareil, ou `null`. Termine aussi la connexion au retour de Google.
+ * Échoue si l'accès a expiré et que le serveur ne répond pas : la personne est peut-être encore connectée.
+ */
+export async function readAccount(): Promise<Account | null> {
+  const { data, error } = await withMaxWait(() => getSupabase().auth.getSession())
+  if (isAuthRetryableFetchError(error)) throw error
+  return data.session && { email: data.session.user.email ?? '' }
+}
+
+/** Quitte l'application pour la page de Google, qui revient ensuite à l'écran Réglages. */
+export async function signInWithGoogle() {
+  // Sans cela, le navigateur remplacerait l'application par sa page d'erreur.
+  if (!navigator.onLine) throw new Error('Hors ligne')
+  const { error } = await getSupabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/reglages` },
+  })
+  if (error) throw error
+}
+
+/** Déconnecte cet appareil seulement, même hors ligne : la session est d'abord effacée ici. */
+export async function signOut() {
+  await getSupabase().auth.signOut({ scope: 'local' })
+}

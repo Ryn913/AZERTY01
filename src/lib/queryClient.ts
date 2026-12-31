@@ -1,7 +1,19 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query'
 
 /** Au-delà, on considère que la base ne répond pas. Compte tous les essais. */
-export const MAX_WAIT_MS = 10_000
+const MAX_WAIT_MS = 10_000
+
+/**
+ * Attend une réponse de la base, puis abandonne. Le signal seul ne suffit pas : avant sa demande,
+ * le client Supabase peut passer 30 secondes ou plus à renouveler l'accès d'une personne connectée.
+ */
+export function withMaxWait<T>(ask: (signal: AbortSignal) => PromiseLike<T>) {
+  const signal = AbortSignal.timeout(MAX_WAIT_MS)
+  const tooLate = new Promise<never>((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason as Error))
+  })
+  return Promise.race([ask(signal), tooLate])
+}
 
 // Au départ, TanStack Query se croit toujours connecté : sans cela, ouvrir l'application
 // hors ligne afficherait une panne du serveur.

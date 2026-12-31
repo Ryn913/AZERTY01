@@ -47,3 +47,33 @@ test('base coupée : un message clair, des horaires visibles, puis retour à la 
   await expect(page.getByRole('timer')).toBeVisible()
   await expect(message).toBeHidden()
 })
+
+test('base muette et accès à renouveler : une personne connectée est prévenue aussi', async ({
+  context,
+}) => {
+  await context.route('https://base-fictive.invalid/**', () => {}) // jamais de réponse
+  await context.addInitScript(() =>
+    localStorage.setItem(
+      'sb-base-fictive-auth-token',
+      JSON.stringify({
+        access_token: 'exemple-acces',
+        refresh_token: 'exemple-suite',
+        token_type: 'bearer',
+        expires_at: 1,
+        user: { id: 'exemple', email: 'exemple@exemple.test' },
+      }),
+    ),
+  )
+
+  await Promise.all(
+    [
+      { path: '/', message: 'Notre serveur ne répond pas pour le moment.' },
+      { path: '/reglages', message: 'Impossible de vérifier le compte pour le moment.' },
+    ].map(async ({ path, message }) => {
+      const page = await context.newPage()
+      await page.clock.setFixedTime('2027-01-15T12:00:00Z')
+      await page.goto(path)
+      await expect(page.getByText(message)).toBeVisible({ timeout: 15_000 })
+    }),
+  )
+})

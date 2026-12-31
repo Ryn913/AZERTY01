@@ -1,0 +1,139 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createQueryClient } from '../../lib/queryClient'
+import { AccountSection } from './AccountSection'
+
+const auth = vi.hoisted(() => ({
+  getSession: vi.fn<() => Promise<unknown>>(),
+  signInWithOAuth: vi.fn<(options: unknown) => Promise<unknown>>(),
+  signOut: vi.fn<(options: unknown) => Promise<unknown>>(),
+}))
+vi.mock('../../lib/supabase', () => ({ getSupabase: () => ({ auth }) }))
+
+const signedOut = { data: { session: null }, error: null }
+const signedIn = { data: { session: { user: { email: 'exemple@exemple.test' } } }, error: null }
+const failure = (error: Error) => ({ data: { session: null }, error })
+
+const INSTAGRAM = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 385.0.0.0'
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  auth.getSession.mockResolvedValue(signedOut)
+  auth.signInWithOAuth.mockResolvedValue({ error: null })
+  auth.signOut.mockResolvedValue({ error: null })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'clipboard')
+})
+
+function open(path = '/reglages') {
+  window.history.replaceState(null, '', path)
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <AccountSection />
+    </QueryClientProvider>,
+  )
+}
+
+const signInButton = () => screen.findByRole('button', { name: 'Se connecter avec Google' })
+
+test('sans compte, propose Google et demande de revenir aux réglages', async () => {
+  open()
+  fireEvent.click(await signInButton())
+
+  await waitFor(() =>
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/reglages` },
+    }),
+  )
+  expect(screen.getByText('Les horaires et le contenu du jour sont disponibles sans compte.')).toBeTruthy()
+  expect(screen.queryByText(/n’a pas/)).toBeNull()
+})
+
+test('hors ligne, prévient au lieu de quitter l’application', async () => {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  open()
+  fireEvent.click(await signInButton())
+
+  await screen.findByText('La connexion n’a pas pu commencer.', { exact: false })
+  expect(auth.signInWithOAuth).not.toHaveBeenCalled()
+})
+
+test('connecté, montre le compte puis déconnecte cet appareil seulement', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  open()
+  await screen.findByText('exemple@exemple.test')
+  auth.getSession.mockResolvedValue(signedOut)
+  fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+
+  const message = await screen.findByText('Cet appareil est déconnecté.')
+  expect(document.activeElement).toBe(message)
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  expect(screen.queryByText('exemple@exemple.test')).toBeNull()
+  await signInButton()
+})
+
+test('au retour de Google, montre le compte', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  open('/reglages?code=exemple')
+
+  const account = await screen.findByText('exemple@exemple.test')
+  expect(document.activeElement).toBe(account.parentElement)
+  expect(window.location.search).toBe('')
+})
+
+test.each(['?error=access_denied&error_description=Exemple', '?code=exemple', '#error=server_error'])(
+  'au retour de Google sans connexion (%s), le dit une seule fois',
+  async (result) => {
+    open(`/reglages${result}`)
+
+    const message = await screen.findByText('La connexion avec Google n’a pas abouti.', { exact: false })
+    expect(document.activeElement).toBe(message)
+    await signInButton()
+    expect(window.location.href).toBe(`${window.location.origin}/reglages`)
+  },
+)
+
+test('serveur muet et accès expiré : ne dit pas que la personne est déconnectée', async () => {
+  auth.getSession.mockResolvedValue(failure(new AuthRetryableFetchError('Failed to fetch', 0)))
+  open()
+  await screen.findByText('Impossible de vérifier le compte pour le moment.')
+  expect(screen.queryByRole('button', { name: 'Se connecter avec Google' })).toBeNull()
+
+  auth.getSession.mockResolvedValue(signedIn)
+  fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+  await screen.findByText('exemple@exemple.test')
+})
+
+test('accès retiré par le serveur : propose de se reconnecter', async () => {
+  const refusal = new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found')
+  auth.getSession.mockResolvedValue(failure(refusal))
+  open()
+  await signInButton()
+})
+
+test('dans Instagram, propose Safari ou Chrome à la place de Google', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(INSTAGRAM)
+  const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  open()
+
+  await screen.findByText('Pour se connecter, ouvrir cette page dans Safari ou Chrome.')
+  expect(screen.queryByRole('button', { name: 'Se connecter avec Google' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Copier le lien' }))
+  await screen.findByText('Lien copié.', { exact: false })
+  expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/reglages`)
+})
+
+test('si la copie est refusée, affiche l’adresse', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(INSTAGRAM)
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Copier le lien' }))
+  await screen.findByText(`Adresse à recopier : ${window.location.origin}/reglages`)
+})

@@ -1,16 +1,18 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, type FormEvent } from 'react'
-import { MAX_WAIT_MS } from '../../lib/queryClient'
+import { withMaxWait } from '../../lib/queryClient'
 
 /** Même limite que dans la base. */
 const MAX_LENGTH = 1000
 
 async function sendReport(day: number, message: string) {
   const { getSupabase } = await import('../../lib/supabase')
-  await getSupabase()
-    .rpc('report_content', { day_number: day, message })
-    .abortSignal(AbortSignal.timeout(MAX_WAIT_MS))
-    .throwOnError()
+  await withMaxWait((signal) =>
+    getSupabase()
+      .rpc('report_content', { day_number: day, message })
+      .abortSignal(signal)
+      .throwOnError(),
+  )
 }
 
 const focus = (element: HTMLElement | null) => element?.focus()
