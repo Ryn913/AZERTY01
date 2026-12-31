@@ -33,6 +33,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
+      # La base seule suffit pour les tests des droits. Ils restent dans ce contrôle pour bloquer la fusion.
+      - run: npx supabase db start
+      - run: npm run test:db
 
   secrets:
     name: Scan des secrets
