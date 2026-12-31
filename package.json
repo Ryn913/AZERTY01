@@ -13,7 +13,8 @@
     "test": "vitest run",
     "build": "vite build",
     "test:e2e": "playwright test",
-    "test:db": "supabase test db",
+    "test:db": "supabase test db && node --test scripts/import-contents.db.ts",
+    "contents:prepare": "node scripts/import-contents.ts",
     "db:start": "supabase start",
     "db:reset": "node scripts/db-reset.ts"
   },

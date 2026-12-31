@@ -98,6 +98,9 @@ Supabase (région UE)
 - La fiche affichée dépend du jour dans la ville et du premier jour choisi dans les réglages. Sans ville, c'est le jour de l'appareil. Elle change à minuit, comme la page « Mois ».
 - L'application refuse d'afficher une fiche incomplète : jamais de hadith sans source ni degré.
 - Une fiche lue est copiée sur l'appareil et reste visible hors ligne. Au retour d'Internet, la base fait foi : une correction remplace la copie, une fiche retirée l'efface.
+- **Import des fiches relues :** une ligne par jour dans un tableur, avec les colonnes de `scripts/example-contents.csv`. L'enregistrer dans `contenus/fiches.csv` (CSV UTF-8), lancer `npm run contents:prepare`, puis coller `contenus/import.sql` dans « SQL Editor » sur le site de Supabase. Aucune clé secrète n'est nécessaire.
+- La commande refuse tout le fichier si une fiche est incomplète, et dit ce qui manque. La base compare ensuite l'empreinte des textes reçus à celle du fichier : si un seul caractère change, rien n'est enregistré.
+- Git ignore le dossier `contenus/` et tous les fichiers CSV, sauf l'exemple.
 - Sous la fiche, « Signaler une erreur » envoie un message à l'équipe, sans compte. L'équipe lit la table `content_reports` sur le site de Supabase.
 
 ### F3. Groupe familial et objectifs

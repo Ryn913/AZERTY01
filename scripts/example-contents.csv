@@ -1,0 +1,5 @@
+jour,verset_reference,verset_arabe,verset_traduction,hadith,hadith_source,hadith_degre,explication,action,valide_le,publie_le
+1,EXEMPLE : sourate et numéro,هذا نص تجريبي وليس آية,"EXEMPLE : traduction du verset, texte fictif",EXEMPLE : texte du hadith,EXEMPLE : recueil et numéro,EXEMPLE : degré,"EXEMPLE : premier paragraphe.
+
+EXEMPLE : second paragraphe, avec des ""guillemets"".",EXEMPLE : l'action du jour,30/12/2026,05/02/2027
+2,EXEMPLE : sourate et numéro,هذا نص تجريبي وليس آية,EXEMPLE : traduction du verset,EXEMPLE : texte du hadith,EXEMPLE : recueil et numéro,EXEMPLE : degré,EXEMPLE : explication,EXEMPLE : l'action du jour,30/12/2026,05/02/2027

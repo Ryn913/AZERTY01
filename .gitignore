@@ -13,6 +13,11 @@ test-results/
 *.pem
 *.key
 
+# Vrais contenus religieux : jamais dans ce dépôt public
+contenus/
+*.csv
+!scripts/example-contents.csv
+
 # Sauvegardes de la base
 *.dump
 *.backup

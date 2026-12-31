@@ -63,6 +63,7 @@ Mettre cette liste à jour si elles changent. Node.js 26 est requis.
 | `npm run db:reset` | Recréer la base locale depuis les migrations. Refuse toute base en ligne |
 | `npm run test:db` | Tester la base et les droits, après `db:start` |
 | `npx supabase stop` | Arrêter Supabase en local |
+| `npm run contents:prepare` | Vérifier les fiches relues de `contenus/fiches.csv` et préparer leur import |
 | `node scripts/build-cities.ts <cities5000.txt>` | Refaire la liste des villes depuis le fichier GeoNames |
 
 La CI (`.github/workflows/ci.yml`) lance lint, types, tests, build, parcours et droits de la base, puis cherche les secrets et les dépendances vulnérables.
