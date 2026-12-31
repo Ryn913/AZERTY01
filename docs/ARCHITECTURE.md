@@ -92,6 +92,8 @@ Supabase (région UE)
 
 - Les contenus sont en base et corrigibles sans remettre l'application en ligne.
 - La base refuse de publier un contenu sans source, sans date de validation et, pour un hadith, sans degré.
+- Modifier un texte validé demande une nouvelle date de validation, sinon la base refuse.
+- Une fiche avec une date de publication future reste cachée jusqu'à cette date.
 - Dans le dépôt public, on ne met que des contenus d'exemple fictifs et signalés comme tels.
 
 ### F3. Groupe familial et objectifs
@@ -128,7 +130,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `goal_progress` | `goal_id`, `user_id`, `date`, `amount` | Comme l'objectif |
 | `iftar_meals` | `family_id`, `date`, `cook_id`, `menu`, `notes` | Membres |
 | `shopping_items` | `family_id`, `label`, `quantity`, `checked_at` | Membres |
-| `daily_contents` | `day_number`, `verse_ref`, `verse_text`, `hadith_text`, `hadith_source`, `hadith_grade`, `explanation`, `action`, `validated_at`, `published_at` | Tout le monde, si publié |
+| `daily_contents` | `day_number`, `verse_ref`, `verse_text` (arabe), `verse_translation`, `hadith_text`, `hadith_source`, `hadith_grade`, `explanation`, `action`, `validated_at`, `published_at` | Tout le monde, si publié |
 | `content_reports` | `content_id`, `message`, `created_at` | Équipe uniquement |
 | `subscriptions` | `family_id`, `payer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end` | Payeur ; les membres voient seulement l'état Premium |
 | `payment_events` | `stripe_event_id`, `type`, `processed_at` | Serveur uniquement |
