@@ -277,10 +277,29 @@ La clé de mise en ligne est créée et gardée par Cloudflare : elle n'est ni d
 | Branche | `main` ; mise en ligne des autres branches désactivée |
 | Commande de construction | `npm run build` |
 | Commande de mise en ligne | `npx wrangler@4.177.0 deploy` |
+| Variable de construction `VITE_SUPABASE_URL` | Adresse du projet Supabase de test |
+| Variable de construction `VITE_SUPABASE_PUBLISHABLE_KEY` | Clé publique du projet de test (`sb_publishable_...`) |
 
 - L'outil `wrangler` n'est pas une dépendance du projet : il sert seulement chez Cloudflare, avec une version fixe à mettre à jour à la main.
 - La version de Node.js vient de `.node-version`.
 - Une future adresse publique, avec son propre nom de domaine, ne sera pas cachée des moteurs de recherche.
+
+### Base de test
+
+L'application lit la base dont l'adresse est donnée pendant sa construction. Le projet Cloudflare de test connaît seulement la base de test. La version publique aura son propre projet Cloudflare et sa propre base.
+
+- Une clé secrète mise à la place de la clé publique arrête la construction.
+- Les tests automatiques utilisent une fausse adresse ou la base locale, jamais une base en ligne.
+- Si la base ne répond pas en 10 secondes, l'écran « Aujourd'hui » l'indique et propose de réessayer. Les horaires n'en dépendent pas.
+
+Supabase installe les nouvelles migrations après chaque fusion sur `main`. Aucune table n'est créée ou modifiée à la main sur le site. Réglages du projet de test, dans « Project Settings » puis « Integrations », partie GitHub :
+
+| Réglage | Valeur |
+|---|---|
+| Dépôt | Celui-ci |
+| Working directory | `.` |
+| Deploy to production | Activé, branche `main`. Ici, « production » veut dire la base de test |
+| Automatic branching | Désactivé : offre payante |
 
 ## 10. Coûts prévus
 
