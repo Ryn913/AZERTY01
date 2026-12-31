@@ -3,11 +3,14 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { readServerConfig } from './src/lib/serverConfig.ts'
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // Arrête la construction si une clé secrète est mise à la place de la clé publique.
+    { name: 'server-config', configResolved: ({ env }) => void readServerConfig(env) },
     VitePWA({
       // La nouvelle version attend l'accord de l'utilisateur : voir UpdatePrompt.
       registerType: 'prompt',
