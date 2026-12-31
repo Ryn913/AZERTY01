@@ -94,6 +94,7 @@ supabase/
   functions/           Edge Functions
   tests/               tests pgTAP
 tests/e2e/             tests Playwright
+worker/                réponse de Cloudflare quand un fichier manque
 ```
 
 Une fonctionnalité n'importe pas les fichiers internes d'une autre. Les tests unitaires sont à côté du code testé.
