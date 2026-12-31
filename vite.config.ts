@@ -1,3 +1,4 @@
+import { securityHeadersPlugin } from './scripts/security-headers.ts'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -31,6 +32,7 @@ export default defineConfig({
       // Tout le site est gardé sur l'appareil, avec la liste des villes (txt).
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt}'] },
     }),
+    securityHeadersPlugin(),
   ],
   test: {
     environment: 'jsdom',
