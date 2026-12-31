@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import citiesText from './cities.txt?raw'
-import { citySchema } from './city'
+import { cityDetails, citySchema } from './city'
 import { assertCities, parseCities, searchCities } from './citySearch'
 
 const cities = parseCities(citiesText)
@@ -69,10 +69,23 @@ describe('liste des villes', () => {
   })
 
   test('deux villes ne s’affichent jamais de la même façon', () => {
-    const labels = cities.map(({ city }) => `${city.name}|${city.region}|${city.country}`)
+    const labels = cities.map(({ city }) => city.name + cityDetails(city))
     const seen = new Set<string>()
     const duplicates = labels.filter((label) => seen.size === seen.add(label).size)
     expect(duplicates).toEqual([])
+  })
+
+  test('n’affiche pas le pays quand le sujet est sensible', () => {
+    const label = (query: string) =>
+      searchCities(cities, query)
+        .slice(0, 1)
+        .map((city) => city.name + cityDetails(city))
+    expect(label('jerusalem')).toEqual(['Jérusalem'])
+    expect(label('laayoune')).toEqual(['Laayoune'])
+    expect(label('alger')).toEqual(['Alger, Algérie'])
+
+    const shown = cities.map(({ city }) => city.name + cityDetails(city))
+    expect(shown.filter((text) => /isra[eë]l|sahara occidental/i.test(text))).toEqual([])
   })
 
   test('refuse un fichier qui n’est pas la liste', () => {

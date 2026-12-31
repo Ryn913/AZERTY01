@@ -12,10 +12,14 @@ export const citySchema = z.object({
 
 export type City = z.infer<typeof citySchema>
 
+// Sujet sensible : pour ces codes de pays, seul le nom de la ville s'affiche.
+const HIDDEN_COUNTRIES = new Set(['IL', 'EH'])
+
 const countryNames = new Intl.DisplayNames('fr', { type: 'region' })
 
-/** Ce qui suit le nom de la ville : « (93), France » ou « , Algérie ». */
+/** Ce qui suit le nom de la ville : « (93), France », « , Algérie » ou rien. */
 export function cityDetails({ region, country }: City) {
+  if (HIDDEN_COUNTRIES.has(country)) return ''
   const countryName = countryNames.of(country) ?? country
   return region ? ` (${region}), ${countryName}` : `, ${countryName}`
 }
