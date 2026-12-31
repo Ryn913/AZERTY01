@@ -39,6 +39,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
+    // Le vrai fichier de ce module virtuel : sous Windows, Vitest refuse son adresse sans disque (C:).
+    alias: { 'virtual:pwa-register/react': 'vite-plugin-pwa/dist/client/dev/react.js' },
     include: ['{src,scripts,worker}/**/*.test.{ts,tsx}'],
   },
 })
