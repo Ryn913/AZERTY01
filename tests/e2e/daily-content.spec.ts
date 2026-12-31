@@ -51,6 +51,29 @@ test('avant le Ramadan, après, et sans fiche : un message clair', async ({ page
   await expect(page.getByText('La fiche de ce jour n’est pas disponible')).toBeVisible()
 })
 
+test('signaler une erreur sans compte, avec un refus puis un envoi réussi', async ({ page }) => {
+  await openAt(page, '2027-02-10T12:00:00Z')
+  const sent: unknown[] = []
+  await page.context().route('**/rest/v1/rpc/report_content', (route) => {
+    sent.push(route.request().postDataJSON())
+    return route.fulfill({
+      ...(sent.length === 1
+        ? { status: 400, json: { code: 'TOO_MANY_REPORTS', message: 'EXEMPLE' } }
+        : { status: 204 }),
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+    })
+  })
+
+  await page.getByText('Signaler une erreur').click()
+  await page.getByLabel('Quelle est l’erreur ?').fill('EXEMPLE faute')
+  await page.getByRole('button', { name: 'Envoyer' }).click()
+  await expect(page.getByText('Trop de signalements envoyés.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Envoyer' }).click()
+  await expect(page.getByText('Merci, le signalement est envoyé.')).toBeVisible()
+  expect(sent).toEqual(Array(2).fill({ day_number: 3, message: 'EXEMPLE faute' }))
+})
+
 test('application rouverte sans Internet : la fiche déjà lue reste, les autres attendent', async ({
   page,
   context,
