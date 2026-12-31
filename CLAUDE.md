@@ -57,6 +57,7 @@ Mettre cette liste à jour si elles changent. Node.js 26 est requis.
 | `npm run typecheck` | Vérifier les types |
 | `npm test` | Lancer les tests unitaires |
 | `npm run build` | Construire l'application |
+| `node scripts/build-cities.ts <cities5000.txt>` | Refaire la liste des villes depuis le fichier GeoNames |
 
 La CI (`.github/workflows/ci.yml`) lance lint, types, tests et build, puis cherche les secrets et les dépendances vulnérables.
 
@@ -76,6 +77,7 @@ Pas encore créées, à ajouter avec leur carte :
 ```text
 docs/                  PRD et architecture
 public/                icônes et fichiers statiques
+scripts/               outils lancés à la main
 src/
   app/                 routes, mise en page, configuration
   features/            une fonctionnalité par dossier
