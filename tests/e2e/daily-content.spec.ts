@@ -74,6 +74,37 @@ test('signaler une erreur sans compte, avec un refus puis un envoi réussi', asy
   expect(sent).toEqual(Array(2).fill({ day_number: 3, message: 'EXEMPLE faute' }))
 })
 
+test('créer une image à partager dans les deux formats, même sans Internet', async ({
+  page,
+  context,
+}) => {
+  await openAt(page, '2027-02-10T12:00:00Z')
+  await expect(page.getByText('EXEMPLE du jour 3')).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  const size = (name: string) =>
+    page
+      .getByRole('img', { name })
+      .evaluate(async (image: HTMLImageElement) => {
+        await image.decode()
+        return [image.naturalWidth, image.naturalHeight]
+      })
+  await page.getByText('Créer une image à partager').click()
+  expect(await size('Image à partager : Verset')).toEqual([1080, 1920])
+  // La police arabe est bien là : l'image ne dépend pas de celles du téléphone.
+  expect(
+    await page.evaluate(() =>
+      [...document.fonts].some((font) => font.status === 'loaded' && font.unicodeRange.includes('U+606')),
+    ),
+  ).toBe(true)
+
+  await page.getByLabel('Carré').check()
+  await page.getByLabel('Hadith').check()
+  expect(await size('Image à partager : Hadith')).toEqual([1080, 1080])
+})
+
 test('application rouverte sans Internet : la fiche déjà lue reste, les autres attendent', async ({
   page,
   context,

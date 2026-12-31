@@ -5,6 +5,7 @@ import { addDays } from '../features/prayer-times/prayerTimes'
 import { formatDay, getDayNumber, RAMADAN_DAYS, RAMADAN_START } from '../features/prayer-times/ramadan'
 import { loadSettings } from '../features/prayer-times/settings'
 import { useToday } from '../features/prayer-times/useNow'
+import { CardMaker } from '../features/share-cards/CardMaker'
 import { ServerStatus } from './ServerStatus'
 
 /** Choisit la fiche du jour, selon la date de début réglée sur l'appareil. */
@@ -24,7 +25,24 @@ export function TodayContent() {
         {isRamadan ? (
           <>
             <p className="mt-1">Jour {day} du Ramadan</p>
-            <DailyContentCard day={day} />
+            <DailyContentCard day={day}>
+              {(content) => (
+                <CardMaker
+                  key={day}
+                  texts={{
+                    Verset: {
+                      arabic: content.verse_text,
+                      french: content.verse_translation,
+                      source: content.verse_ref,
+                    },
+                    Hadith: {
+                      french: content.hadith_text,
+                      source: `Source : ${content.hadith_source}\nDegré : ${content.hadith_grade}`,
+                    },
+                  }}
+                />
+              )}
+            </DailyContentCard>
           </>
         ) : (
           <p className="mt-1">

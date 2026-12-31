@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { loadContent, readContent, type DailyContent } from './dailyContent'
 import { ReportForm } from './ReportForm'
@@ -37,8 +38,14 @@ function Content({ content }: { content: DailyContent }) {
   )
 }
 
+type DailyContentCardProps = {
+  day: number
+  /** Ce qui suit la fiche, quand elle est affichée. */
+  children?: (content: DailyContent) => ReactNode
+}
+
 /** Affiche la fiche d'un jour de Ramadan (1 à 30). */
-export function DailyContentCard({ day }: { day: number }) {
+export function DailyContentCard({ day, children }: DailyContentCardProps) {
   const { data, fetchStatus, errorUpdateCount, refetch } = useQuery({
     queryKey: ['daily-content', day],
     queryFn: () => readContent(day),
@@ -73,6 +80,7 @@ export function DailyContentCard({ day }: { day: number }) {
       {data && (
         <>
           <Content content={data} />
+          {children?.(data)}
           <ReportForm key={day} day={day} />
         </>
       )}
