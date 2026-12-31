@@ -4,6 +4,8 @@ const PORT = 4173
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Un par un : le test de mise à jour remplace des fichiers de dist pendant qu'il tourne.
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {

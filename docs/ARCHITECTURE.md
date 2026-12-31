@@ -63,6 +63,12 @@ Supabase (région UE)
 
 ## 4. Fonctionnement des 5 fonctionnalités
 
+### Installation et mode hors ligne
+
+- `vite-plugin-pwa` crée les fichiers d'installation et garde tout le site sur l'appareil, avec la liste des villes. Les réglages sont dans `vite.config.ts`.
+- Une nouvelle version se télécharge en arrière-plan. Elle remplace l'ancienne seulement après un accord, ou quand l'application est fermée puis rouverte.
+- **Icône provisoire, en attendant le logo.** À remplacer ensemble dans `public/` : `icon.svg`, `icon-192.png`, `icon-512.png` et `apple-touch-icon.png` (180 px, pour l'iPhone).
+
 ### F1. Horaires et rappels
 
 - La ville est choisie dans une liste intégrée à l'application. Les horaires sont calculés sur l'appareil.

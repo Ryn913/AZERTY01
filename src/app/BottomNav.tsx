@@ -20,7 +20,7 @@ const items = [
 
 export function BottomNav() {
   return (
-    <nav aria-label="Navigation principale" className="sticky bottom-0 bg-night">
+    <nav aria-label="Navigation principale" className="bg-night">
       {/* Tailles limitées par la largeur (vw) : la barre reste entière avec un texte très agrandi. */}
       <ul className="mx-auto flex max-w-xl">
         {items.map(({ to, label, icon }) => (
