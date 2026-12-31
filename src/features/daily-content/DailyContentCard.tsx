@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { RetryMessage } from '../../components/RetryMessage'
 import { loadContent, readContent, type DailyContent } from './dailyContent'
+import { ReportForm } from './ReportForm'
 
 const TITLE = 'mt-8 text-lg font-bold'
 const TEXT = 'mt-2 whitespace-pre-line'
@@ -69,7 +70,12 @@ export function DailyContentCard({ day }: { day: number }) {
       <div role="status" className="mt-4">
         {!data && message()}
       </div>
-      {data && <Content content={data} />}
+      {data && (
+        <>
+          <Content content={data} />
+          <ReportForm key={day} day={day} />
+        </>
+      )}
     </>
   )
 }
