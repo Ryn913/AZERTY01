@@ -108,6 +108,8 @@ Supabase (région UE)
 - Un groupe a un propriétaire et jusqu'à 6 membres.
 - Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
+- **Plan de lecture** (`src/features/goals/readingPlan.ts`) : ce qui reste à lire est réparti en parts entières sur les jours qui restent, et recalculé chaque jour. S'il y a un reste, les premiers jours en prennent un de plus. La part du jour ne change pas pendant qu'on lit.
+- Le plan ne donne jamais de « retard » : les écrans montrent seulement ce qu'il reste à lire, sans reproche.
 - Une part libre n'a pas de ligne en base. La prendre crée la ligne, la rendre l'efface.
 - Seul le propriétaire du groupe crée, modifie et supprime les objectifs communs. Les membres prennent des parts et notent leur avancée.
 - Le recalcul du plan est une fonction pure, testée sans base de données.
