@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { City } from './city'
 import { MonthTimes } from './MonthTimes'
 import { getRamadanDays, RAMADAN_START } from './ramadan'
+import { DEFAULT_SETTINGS } from './settings'
 import { TodayTimes } from './TodayTimes'
 
 const paris: City = {
@@ -24,7 +25,7 @@ afterEach(() => {
 
 function renderAt(now: string, city = paris) {
   vi.setSystemTime(new Date(now))
-  render(<MonthTimes city={city} />)
+  render(<MonthTimes city={city} settings={DEFAULT_SETTINGS} />)
 }
 
 /** Lignes des jours : le jour, puis ses horaires. */
@@ -58,7 +59,7 @@ test('les horaires sont les mêmes que sur l’écran « Aujourd’hui », chaqu
 
   const today = getRamadanDays(RAMADAN_START).map((date) => {
     vi.setSystemTime(new Date(`${date}T12:00:00+01:00`))
-    render(<TodayTimes city={paris} />)
+    render(<TodayTimes city={paris} settings={DEFAULT_SETTINGS} />)
     const times = screen.getAllByRole('listitem').map((row) => row.lastChild?.textContent)
     cleanup()
     return times

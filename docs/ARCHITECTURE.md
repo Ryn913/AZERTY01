@@ -70,6 +70,8 @@ Supabase (région UE)
 - La liste est un fichier de notre site, chargé en entier : la recherche se fait sur l'appareil.
 - Le pays s'affiche à côté de la ville, sauf pour les codes `IL` et `EH`, un sujet sensible : seul le nom de la ville apparaît.
 - **Méthode de calcul : à valider par le relecteur religieux avant l'ouverture.** Réglage provisoire : Fajr et Isha à 18°, suhoor 10 minutes avant le Fajr, Asr à l'ombre simple. Il se change à un seul endroit, `PROVISIONAL_SETTINGS` dans `prayerTimes.ts`.
+- Méthodes proposées : 12°, 15°, 18°, Algérie (18° et 17°), Maroc (19° et 17°), Tunisie (18°). Les angles des pays viennent de la liste publiée par Aladhan et restent à valider.
+- L'appareil n'enregistre que les réglages changés. Une nouvelle méthode d'origine s'applique donc à ceux qui n'ont pas choisi la leur.
 - **Premier jour du Ramadan : à confirmer.** La page « Mois » montre 30 jours à partir du 8 février 2027, la date annoncée. Elle se change à un seul endroit, `RAMADAN_START` dans `ramadan.ts`.
 - Quand le soleil ne se lève pas ou ne se couche pas (grand Nord), il n'y a pas d'horaires : l'écran l'explique.
 - La mention « Villes : GeoNames » et le lien vers la licence sont obligatoires dans l'application.
