@@ -170,7 +170,7 @@ export function SettingsForm() {
         Remettre les réglages d’origine
       </button>
       {/* Reste visible au-dessus de la barre, même quand on change un réglage en haut de l'écran. */}
-      <div role="status" className="sticky bottom-24 mt-4">
+      <div aria-live="polite" className="sticky bottom-24 mt-4">
         {message && (
           <p className="rounded-lg bg-night px-4 py-3 text-base text-white">{message.text}</p>
         )}

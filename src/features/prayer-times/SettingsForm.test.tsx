@@ -18,7 +18,7 @@ afterEach(() => {
 const field = (name: string) => screen.getByRole<HTMLSelectElement>('combobox', { name })
 const choose = (name: string, value: string) =>
   fireEvent.change(field(name), { target: { value } })
-const message = () => screen.getByRole('status').textContent
+const message = () => document.querySelector('[aria-live=polite]')?.textContent
 
 test('propose toutes les méthodes de calcul', () => {
   const values = [...field('Méthode de calcul').options].map((option) => option.value)
