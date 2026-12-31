@@ -4,12 +4,13 @@ Application web installable pour vivre le Ramadan en famille : horaires, contenu
 
 - Produit et périmètre : `docs/PRD.md`
 - Choix techniques, données et sécurité : `docs/ARCHITECTURE.md`
-- Tâches : tableau Trello « Ramadan en famille — Feuille de route »
+- Tâches de code : tableau Trello « Ramadan en famille — Développement »
+- Juridique, contenu religieux, design, tests avec les familles et vente : tableau Trello « Ramadan en famille — Feuille de route »
 
 ## Au début de chaque session
 
 1. Relire ce fichier.
-2. Relire le tableau Trello.
+2. Relire le tableau Trello « Développement ».
 3. Vérifier qu'une seule carte est en cours, puis la reprendre.
 
 ## Façon de travailler
