@@ -32,7 +32,7 @@ export const PROVISIONAL_SETTINGS: TimesSettings = {
 }
 
 /** Jour dans la ville, au format « 2027-02-08 ». */
-function localDate(time: Date, timeZone: string) {
+export function localDate(time: Date, timeZone: string) {
   return new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone }).format(time)
 }
 

@@ -13,7 +13,7 @@ export function Page({ title, children }: PageProps) {
   return (
     <>
       {/* tabIndex -1 : Layout place le focus ici après un changement d'écran. */}
-      <h1 tabIndex={-1} className="text-3xl font-bold outline-none">
+      <h1 tabIndex={-1} className="text-[min(1.875rem,13vw)] leading-tight font-bold outline-none">
         {title}
       </h1>
       <div className="mt-4 text-lg text-slate">{children}</div>

@@ -70,7 +70,7 @@ Supabase (région UE)
 - La liste est un fichier de notre site, chargé en entier : la recherche se fait sur l'appareil.
 - Le pays s'affiche à côté de la ville, sauf pour les codes `IL` et `EH`, un sujet sensible : seul le nom de la ville apparaît.
 - **Méthode de calcul : à valider par le relecteur religieux avant l'ouverture.** Réglage provisoire : Fajr et Isha à 18°, suhoor 10 minutes avant le Fajr, Asr à l'ombre simple. Il se change à un seul endroit, `PROVISIONAL_SETTINGS` dans `prayerTimes.ts`.
-- Quand le soleil ne se lève pas ou ne se couche pas (grand Nord), il n'y a pas d'horaires : l'écran devra l'expliquer.
+- Quand le soleil ne se lève pas ou ne se couche pas (grand Nord), il n'y a pas d'horaires : l'écran l'explique.
 - La mention « Villes : GeoNames » et le lien vers la licence sont obligatoires dans l'application.
 - Pour les rappels, l'appareil envoie seulement une liste d'heures d'envoi, jamais la ville.
 - Toutes les minutes, une tâche planifiée cherche les rappels à envoyer. Elle n'appelle la fonction d'envoi que s'il y en a.
