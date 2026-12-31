@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-
-/** Au-delà, on considère que la base ne répond pas. Compte tous les essais. */
-const MAX_WAIT_MS = 10_000
+import { RetryMessage } from '../components/RetryMessage'
+import { MAX_WAIT_MS } from '../lib/queryClient'
 
 /** Fait une petite lecture que tout le monde a le droit de faire, même sans compte. */
 async function readDatabase() {
@@ -29,22 +28,13 @@ export function ServerStatus() {
   const isDown = !isSuccess && errorUpdateCount > 0
 
   return (
-    <div role="status">
+    <div role="status" className="mt-8">
       {isDown && (
-        <div className="mt-8 rounded-lg border border-moon bg-white p-5 text-night">
-          <p className="font-semibold">Notre serveur ne répond pas pour le moment.</p>
-          <p className="mt-1">Les horaires restent disponibles.</p>
-          <button
-            type="button"
-            aria-disabled={isFetching}
-            onClick={() => {
-              if (!isFetching) void refetch()
-            }}
-            className="mt-2 py-[0.625em] font-semibold underline underline-offset-4"
-          >
-            {isFetching ? 'Nouvel essai…' : 'Réessayer'}
-          </button>
-        </div>
+        <RetryMessage
+          title="Notre serveur ne répond pas pour le moment."
+          isRetrying={isFetching}
+          onRetry={refetch}
+        />
       )}
     </div>
   )
