@@ -98,6 +98,7 @@ Supabase (région UE)
 - La fiche affichée dépend du jour dans la ville et du premier jour choisi dans les réglages. Sans ville, c'est le jour de l'appareil. Elle change à minuit, comme la page « Mois ».
 - L'application refuse d'afficher une fiche incomplète : jamais de hadith sans source ni degré.
 - Une fiche lue est copiée sur l'appareil et reste visible hors ligne. Au retour d'Internet, la base fait foi : une correction remplace la copie, une fiche retirée l'efface.
+- Sous la fiche, « Signaler une erreur » envoie un message à l'équipe, sans compte. L'équipe lit la table `content_reports` sur le site de Supabase.
 
 ### F3. Groupe familial et objectifs
 
@@ -136,7 +137,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `iftar_meals` | `family_id`, `date`, `cook_id`, `menu`, `notes` | Membres |
 | `shopping_items` | `family_id`, `label`, `quantity`, `checked_at` | Membres |
 | `daily_contents` | `day_number`, `verse_ref`, `verse_text` (arabe), `verse_translation`, `hadith_text`, `hadith_source`, `hadith_grade`, `explanation`, `action`, `validated_at`, `published_at` | Tout le monde, si publié |
-| `content_reports` | `content_id`, `message`, `created_at` | Équipe uniquement |
+| `content_reports` | `day_number`, `message`, `created_at` | Équipe uniquement |
 | `subscriptions` | `family_id`, `payer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end` | Payeur ; les membres voient seulement l'état Premium |
 | `payment_events` | `stripe_event_id`, `type`, `processed_at` | Serveur uniquement |
 | `push_subscriptions` | `user_id`, `endpoint`, clés | Serveur et soi-même |
@@ -184,6 +185,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
 | `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
+| `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |
 
 ### Edge Functions (secrets ou services externes)
 
@@ -241,6 +243,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 - Un même lien d'invitation sert à plusieurs personnes, jusqu'à 6 membres.
 - Limitation du nombre d'essais sur les invitations, les signalements et le paiement.
 - Invitations : après 10 liens refusés, une heure de blocage. On garde seulement une empreinte du compte ou de l'adresse IP, effacée au premier essai qui suit cette heure. **À vérifier en ligne :** l'adresse IP reçue est bien celle du visiteur.
+- Signalements : 10 par heure, avec la même sorte d'empreinte temporaire. Le signalement gardé ne dit pas de qui il vient.
 - Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire. Le navigateur charge seulement les fichiers du site et parle seulement à la base. Aucun autre site ne peut afficher l'application dans une de ses pages.
 - Ces règles sont dans `scripts/security-headers.ts`. La construction en fait un fichier `_headers`, lu par Cloudflare, avec l'adresse exacte de la base (`VITE_SUPABASE_URL`). Les tests de parcours tournent avec ces règles, mais pas `npm run dev`.
 - Un nouveau service extérieur (paiement, images, police) doit être ajouté dans ce fichier, sinon le navigateur le bloque.
