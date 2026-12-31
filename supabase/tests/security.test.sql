@@ -4,13 +4,13 @@ select plan(5);
 
 select is_empty(
   $$ select relname from pg_class
-     where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity $$,
+     where relnamespace in ('public'::regnamespace, 'private'::regnamespace) and relkind in ('r', 'p') and not relrowsecurity $$,
   'RLS est activé sur toutes les tables'
 );
 
 select is_empty(
   $$ select proname from pg_proc
-     where pronamespace = 'public'::regnamespace and prosecdef
+     where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
        and not coalesce(array_to_string(proconfig, ',') like '%search_path=%', false) $$,
   'Les fonctions à droits élevés fixent leur search_path'
 );

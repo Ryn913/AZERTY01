@@ -121,7 +121,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `profiles` | `id`, `display_name`, `created_at` | Soi-même et les membres du même groupe |
 | `consents` | `user_id`, `type`, `version`, `granted_at`, `withdrawn_at` | Soi-même |
 | `families` | `id`, `name`, `owner_id`, `trial_ends_at` | Membres |
-| `family_members` | `family_id`, `user_id`, `role`, `joined_at` | Membres |
+| `family_members` | `family_id`, `user_id`, `joined_at` | Membres |
 | `invitations` | `family_id`, `token_hash`, `expires_at`, `revoked_at` | Propriétaire, sans le jeton |
 | `goals` | `id`, `family_id` ou `user_id`, `type`, `title`, `target`, `start_date`, `end_date`, `is_active` | Propriétaire de l'objectif, ou membres |
 | `goal_parts` | `goal_id`, `part_number`, `assigned_to`, `completed_at` | Comme l'objectif |
@@ -140,6 +140,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Un accord garde sa version et sa date. Un retrait est daté par le serveur et ne s'annule pas : redonner son accord ajoute une ligne.
 - Un objectif appartient à une personne **ou** à un groupe, jamais aux deux.
 - 6 membres maximum par groupe, même si deux personnes rejoignent en même temps.
+- Le propriétaire est noté dans `families.owner_id` et doit être membre du groupe. Il ne peut donc ni partir ni supprimer son compte sans transférer ou supprimer le groupe.
 - Sans Premium, un seul objectif commun est modifiable. Les autres restent visibles.
 - Un seul essai par propriétaire, même s'il crée un autre groupe.
 - Une personne appartient à un seul groupe en V1.
@@ -186,7 +187,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 
 **Webhooks :** chaque événement est enregistré par son identifiant et traité une seule fois. Seul Stripe peut activer un abonnement, jamais le navigateur.
 
-**Erreurs :** format commun `{ "code": "FAMILY_FULL", "message": "..." }`. Les messages techniques ne sont jamais montrés à l'utilisateur.
+**Erreurs :** format commun `{ "code": "FAMILY_FULL", "message": "..." }`. Les messages techniques ne sont jamais montrés à l'utilisateur. En base, `private.fail(code, message)` crée une erreur de ce format.
 
 ## 7. Authentification
 
