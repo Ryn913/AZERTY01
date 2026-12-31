@@ -234,7 +234,9 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 - Un même lien d'invitation sert à plusieurs personnes, jusqu'à 6 membres.
 - Limitation du nombre d'essais sur les invitations, les signalements et le paiement.
 - Invitations : après 10 liens refusés, une heure de blocage. On garde seulement une empreinte du compte ou de l'adresse IP, effacée au premier essai qui suit cette heure. **À vérifier en ligne :** l'adresse IP reçue est bien celle du visiteur.
-- Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire.
+- Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire. Le navigateur charge seulement les fichiers du site et parle seulement à la base. Aucun autre site ne peut afficher l'application dans une de ses pages.
+- Ces règles sont dans `scripts/security-headers.ts`. La construction en fait un fichier `_headers`, lu par Cloudflare, avec l'adresse exacte de la base (`VITE_SUPABASE_URL`). Les tests de parcours tournent avec ces règles, mais pas `npm run dev`.
+- Un nouveau service extérieur (paiement, images, police) doit être ajouté dans ce fichier, sinon le navigateur le bloque.
 - Textes des utilisateurs toujours affichés comme du texte, jamais comme du HTML.
 
 ### Données personnelles
@@ -266,7 +268,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 
 ### Version de test
 
-Cloudflare reconstruit et met en ligne la version de test après chaque fusion sur `main`. Elle est ouverte à toute personne qui a le lien, mais les moteurs de recherche ont pour consigne de ne pas l'afficher (`public/_headers`).
+Cloudflare reconstruit et met en ligne la version de test après chaque fusion sur `main`. Elle est ouverte à toute personne qui a le lien, mais les moteurs de recherche ont pour consigne de ne pas l'afficher (`scripts/security-headers.ts`).
 
 La clé de mise en ligne est créée et gardée par Cloudflare : elle n'est ni dans le dépôt, ni dans GitHub. Les réglages suivants se font sur le site de Cloudflare :
 
