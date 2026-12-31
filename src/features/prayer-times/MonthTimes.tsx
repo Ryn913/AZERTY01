@@ -1,8 +1,9 @@
 import { Fragment, useMemo } from 'react'
 import type { City } from './city'
 import { SHOWN_TIMES, type ShownTime } from './nextTime'
-import { formatTime, getDayTimes, PROVISIONAL_SETTINGS } from './prayerTimes'
-import { getRamadanDays, RAMADAN_START } from './ramadan'
+import { addDays, formatTime, getDayTimes } from './prayerTimes'
+import { formatDay, getRamadanDays, RAMADAN_START } from './ramadan'
+import type { Settings } from './settings'
 import { useToday } from './useNow'
 
 const HEADERS: Record<ShownTime, string> = {
@@ -14,33 +15,21 @@ const HEADERS: Record<ShownTime, string> = {
   isha: 'Isha',
 }
 
-/** Écrit une date « 2027-02-08 » en français. */
-function formatDate(date: string, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat('fr', { ...options, timeZone: 'UTC' }).format(
-    new Date(`${date}T12:00:00Z`),
-  )
-}
-
-const dayMonth = { weekday: 'long', day: 'numeric', month: 'long' } as const
-
-export function MonthTimes({ city }: { city: City }) {
+export function MonthTimes({ city, settings }: { city: City; settings: Settings }) {
   const today = useToday(city.timeZone)
+  const start = addDays(RAMADAN_START, settings.startShift)
   const days = useMemo(
     () =>
-      getRamadanDays(RAMADAN_START).map((date) => ({
-        date,
-        times: getDayTimes(city, date, PROVISIONAL_SETTINGS),
-      })),
-    [city],
+      getRamadanDays(start).map((date) => ({ date, times: getDayTimes(city, date, settings) })),
+    [city, settings, start],
   )
-  const first = days[0]?.date ?? RAMADAN_START
-  const last = days.at(-1)?.date ?? RAMADAN_START
+  const end = days.at(-1)?.date ?? start
 
   return (
     <>
       <p>
         <span className="font-semibold text-night">{city.name}</span>, du{' '}
-        {formatDate(first, dayMonth)} au {formatDate(last, { ...dayMonth, year: 'numeric' })}
+        {formatDay(start)} au {formatDay(end)} {end.slice(0, 4)}
       </p>
       <p className="mt-3 text-base">
         Suhoor : heure de fin. Iftar : heure du Maghrib. Dates et horaires provisoires, à comparer
@@ -78,7 +67,7 @@ export function MonthTimes({ city }: { city: City }) {
                   {(index === 0 || date.endsWith('-01')) && (
                     <tr>
                       <th scope="colgroup" colSpan={7} className="px-1.5 pt-5 pb-2 text-left font-bold">
-                        {formatDate(date, { month: 'long', year: 'numeric' })}
+                        {formatDay(date, { month: 'long', year: 'numeric' })}
                       </th>
                     </tr>
                   )}
@@ -88,7 +77,7 @@ export function MonthTimes({ city }: { city: City }) {
                     className="scroll-mt-32 border-t border-moon aria-[current=date]:bg-saffron aria-[current=date]:font-bold"
                   >
                     <th scope="row" className="py-3 pr-1 pl-1.5 text-left font-bold whitespace-nowrap">
-                      {formatDate(date, { weekday: 'short', day: 'numeric' })}
+                      {formatDay(date, { weekday: 'short', day: 'numeric' })}
                     </th>
                     {times ? (
                       SHOWN_TIMES.map((name) => (

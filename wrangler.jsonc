@@ -1,0 +1,11 @@
+// Version de test, mise en ligne par Cloudflare après chaque fusion sur main.
+// Les réglages faits chez Cloudflare sont décrits dans docs/ARCHITECTURE.md, partie 9.
+{
+  "name": "ramadan-en-famille-test",
+  "compatibility_date": "2026-12-31",
+  "assets": {
+    "directory": "./dist",
+    // Une adresse comme /mois n'est pas un fichier : l'application s'ouvre et affiche la bonne page.
+    "not_found_handling": "single-page-application"
+  }
+}

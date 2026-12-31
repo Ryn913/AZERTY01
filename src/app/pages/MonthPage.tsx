@@ -5,7 +5,7 @@ import { CityGate } from '../CityGate'
 export function MonthPage() {
   return (
     <Page title="Mois">
-      <CityGate>{(city) => <MonthTimes city={city} />}</CityGate>
+      <CityGate>{(city, settings) => <MonthTimes city={city} settings={settings} />}</CityGate>
     </Page>
   )
 }

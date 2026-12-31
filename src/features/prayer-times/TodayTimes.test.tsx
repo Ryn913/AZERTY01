@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { City } from './city'
+import { DEFAULT_SETTINGS } from './settings'
 import { TodayTimes } from './TodayTimes'
 
 const paris: City = {
@@ -22,7 +23,7 @@ afterEach(() => {
 
 function renderAt(now: string, city = paris) {
   vi.setSystemTime(new Date(now))
-  render(<TodayTimes city={city} />)
+  render(<TodayTimes city={city} settings={DEFAULT_SETTINGS} />)
 }
 
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000))

@@ -76,6 +76,8 @@ Supabase (région UE)
 - La liste est un fichier de notre site, chargé en entier : la recherche se fait sur l'appareil.
 - Le pays s'affiche à côté de la ville, sauf pour les codes `IL` et `EH`, un sujet sensible : seul le nom de la ville apparaît.
 - **Méthode de calcul : à valider par le relecteur religieux avant l'ouverture.** Réglage provisoire : Fajr et Isha à 18°, suhoor 10 minutes avant le Fajr, Asr à l'ombre simple. Il se change à un seul endroit, `PROVISIONAL_SETTINGS` dans `prayerTimes.ts`.
+- Méthodes proposées : 12°, 15°, 18°, Algérie (18° et 17°), Maroc (19° et 17°), Tunisie (18°). Les angles des pays viennent de la liste publiée par Aladhan et restent à valider.
+- L'appareil n'enregistre que les réglages changés. Une nouvelle méthode d'origine s'applique donc à ceux qui n'ont pas choisi la leur.
 - **Premier jour du Ramadan : à confirmer.** La page « Mois » montre 30 jours à partir du 8 février 2027, la date annoncée. Elle se change à un seul endroit, `RAMADAN_START` dans `ramadan.ts`.
 - Quand le soleil ne se lève pas ou ne se couche pas (grand Nord), il n'y a pas d'horaires : l'écran l'explique.
 - La mention « Villes : GeoNames » et le lien vers la licence sont obligatoires dans l'application.
@@ -261,6 +263,24 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 - Une PR doit passer lint, types, tests, build et scans avant fusion.
 - La mise en ligne publique demande une validation manuelle.
 - Retour arrière : remise de la version précédente de l'application. Les migrations restent compatibles avec elle.
+
+### Version de test
+
+Cloudflare reconstruit et met en ligne la version de test après chaque fusion sur `main`. Elle est ouverte à toute personne qui a le lien, mais les moteurs de recherche ont pour consigne de ne pas l'afficher (`public/_headers`).
+
+La clé de mise en ligne est créée et gardée par Cloudflare : elle n'est ni dans le dépôt, ni dans GitHub. Les réglages suivants se font sur le site de Cloudflare :
+
+| Réglage | Valeur |
+|---|---|
+| Nom du projet | `ramadan-en-famille-test`, comme dans `wrangler.jsonc` |
+| Dépôt autorisé | Celui-ci seulement |
+| Branche | `main` ; mise en ligne des autres branches désactivée |
+| Commande de construction | `npm run build` |
+| Commande de mise en ligne | `npx wrangler@4.177.0 deploy` |
+
+- L'outil `wrangler` n'est pas une dépendance du projet : il sert seulement chez Cloudflare, avec une version fixe à mettre à jour à la main.
+- La version de Node.js vient de `.node-version`.
+- Une future adresse publique, avec son propre nom de domaine, ne sera pas cachée des moteurs de recherche.
 
 ## 10. Coûts prévus
 

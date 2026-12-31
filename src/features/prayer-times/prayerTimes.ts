@@ -10,6 +10,10 @@ export const METHODS = {
   angle12: { fajr: 12, isha: 12 },
   angle15: { fajr: 15, isha: 15 },
   angle18: { fajr: 18, isha: 18 },
+  // Angles publiés par Aladhan (api.aladhan.com/v1/methods).
+  algeria: { fajr: 18, isha: 17 },
+  morocco: { fajr: 19, isha: 17 },
+  tunisia: { fajr: 18, isha: 18 },
 }
 
 export type TimesSettings = {
