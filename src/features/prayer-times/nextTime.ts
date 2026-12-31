@@ -1,16 +1,10 @@
 import type { City } from './city'
-import { getDayTimes, localDate, type TimesSettings } from './prayerTimes'
+import { addDays, getDayTimes, localDate, type TimesSettings } from './prayerTimes'
 
 /** Horaires affichés, dans l'ordre. L'iftar et le Maghrib sont à la même heure. */
 export const SHOWN_TIMES = ['suhoor', 'fajr', 'dhuhr', 'asr', 'iftar', 'isha'] as const
 
 export type ShownTime = (typeof SHOWN_TIMES)[number]
-
-function addDays(date: string, days: number) {
-  const day = new Date(`${date}T12:00:00Z`)
-  day.setUTCDate(day.getUTCDate() + days)
-  return day.toISOString().slice(0, 10)
-}
 
 /** Donne le premier horaire après `now`, ou `null` s'il n'y en a pas (grand Nord). */
 export function getNextTime(city: City, now: Date, settings: TimesSettings) {

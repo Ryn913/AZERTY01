@@ -36,6 +36,13 @@ export function localDate(time: Date, timeZone: string) {
   return new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone }).format(time)
 }
 
+/** Ajoute des jours à une date au format « 2027-02-08 ». */
+export function addDays(date: string, days: number) {
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, 10)
+}
+
 export type DayTimes = Record<'suhoor' | Prayer | 'iftar', Date>
 
 /**

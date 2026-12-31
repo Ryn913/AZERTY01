@@ -62,16 +62,17 @@ describe('navigation', () => {
   })
 })
 
-describe('écran Aujourd’hui', () => {
-  test('sans ville, propose d’en choisir une', () => {
-    renderAt('/')
+describe('ville enregistrée', () => {
+  test.each(['/', '/mois'])('sans ville, %s propose d’en choisir une', (path) => {
+    renderAt(path)
     expect(screen.queryByRole('timer')).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Choisir ma ville' }))
     expect(pageTitle().textContent).toBe('Réglages')
   })
 
-  test('avec une ville enregistrée, affiche ses horaires', () => {
+  test('avec une ville, affiche ses horaires du jour et du mois', () => {
     localStorage.setItem(
       'ramadan:city',
       JSON.stringify({
@@ -88,6 +89,10 @@ describe('écran Aujourd’hui', () => {
     expect(screen.getByText('Lyon')).toBeTruthy()
     expect(screen.getByRole('timer')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Choisir ma ville' })).toBeNull()
+
+    fireEvent.click(within(nav()).getByRole('link', { name: 'Mois' }))
+    expect(screen.getByText('Lyon')).toBeTruthy()
+    expect(screen.getByRole('table')).toBeTruthy()
   })
 })
 
