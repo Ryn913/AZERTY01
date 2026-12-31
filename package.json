@@ -19,6 +19,7 @@
     "db:reset": "node scripts/db-reset.ts"
   },
   "dependencies": {
+    "@fontsource/amiri": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.109.0",
     "adhan": "^4.4.6",

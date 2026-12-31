@@ -32,8 +32,8 @@ export default defineConfig({
         ],
       },
       includeManifestIcons: false, // déjà dans la liste ci-dessous
-      // Tout le site est gardé sur l'appareil, avec la liste des villes (txt).
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt}'] },
+      // Tout le site est gardé sur l'appareil, avec la liste des villes (txt) et la police arabe (woff2).
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt,woff2}'] },
     }),
     securityHeadersPlugin(),
   ],

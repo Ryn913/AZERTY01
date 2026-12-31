@@ -122,6 +122,10 @@ Supabase (région UE)
 - Image créée sur l'appareil, puis envoyée avec le menu de partage du téléphone.
 - Si ce menu n'est pas disponible, l'image est téléchargée.
 - Aucune image n'est stockée sur nos serveurs.
+- Deux formats : story (1080 × 1920) et carré (1080 × 1080). La source est toujours écrite, avec le degré pour un hadith.
+- Police : Amiri (paquet `@fontsource/amiri`, licence libre OFL). Elle est livrée avec le site et gardée sur l'appareil : l'arabe a les mêmes lettres partout, même sans Internet.
+- Les lettres rétrécissent si le texte est long. S'il ne tient toujours pas, un message le dit : un texte n'est jamais coupé.
+- Le modèle (couleurs, tailles, soleil) est provisoire. Il est dans `src/features/share-cards/drawCard.ts`.
 
 ## 5. Modèle de données
 

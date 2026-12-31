@@ -11,6 +11,8 @@ export function securityHeaders(databaseUrl?: string) {
     'Content-Security-Policy': [
       "default-src 'self'",
       `connect-src 'self'${database}`,
+      // blob : les images à partager, dessinées sur l'appareil.
+      "img-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",

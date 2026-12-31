@@ -11,7 +11,9 @@ test('autorise seulement nos fichiers et l’adresse exacte de la base', () => {
 })
 
 test('n’ouvre aucune exception dangereuse', () => {
-  expect(policy('https://exemple.supabase.co')).not.toMatch(/unsafe-|\*|data:|blob:/)
+  const [images, others] = [/img-src 'self' blob:;/, policy('https://exemple.supabase.co')]
+  expect(others).toMatch(images)
+  expect(others.replace(images, '')).not.toMatch(/unsafe-|\*|data:|blob:/)
 })
 
 test('protège toutes les adresses et cache seulement celles de test à Google', () => {
