@@ -1,0 +1,3 @@
+# Lu par Cloudflare. Les adresses de test (workers.dev) ne doivent pas apparaître dans Google.
+https://:project.:account.workers.dev/*
+  X-Robots-Tag: noindex
