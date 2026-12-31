@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { BottomNav } from './BottomNav'
+import { UpdatePrompt } from './UpdatePrompt'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -22,7 +23,10 @@ export function Layout() {
       <main ref={mainRef} className="mx-auto w-full max-w-xl flex-1 px-5 py-6">
         <Outlet />
       </main>
-      <BottomNav />
+      <div className="sticky bottom-0">
+        <UpdatePrompt />
+        <BottomNav />
+      </div>
     </div>
   )
 }

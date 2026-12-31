@@ -17,7 +17,7 @@ test('choisir sa ville, puis voir ses horaires', async ({ page }) => {
   await test.step('chercher et choisir Paris', async () => {
     await page.getByRole('searchbox', { name: 'Chercher une ville' }).fill('paris')
     await page.getByRole('button', { name: 'Paris (75), France' }).click()
-    await expect(page.getByRole('status')).toHaveText('Ville enregistrée sur cet appareil.')
+    await expect(page.getByRole('main').getByRole('status')).toHaveText('Ville enregistrée sur cet appareil.')
   })
 
   await test.step('voir les horaires du jour et le compte à rebours', async () => {
