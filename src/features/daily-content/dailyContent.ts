@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_WAIT_MS } from '../../lib/queryClient'
+import { withMaxWait } from '../../lib/queryClient'
 import { loadStored, saveStored } from '../../lib/storage'
 
 const text = z.string().regex(/\S/)
@@ -30,13 +30,15 @@ export const loadContent = (day: number) => loadStored(storageKey(day), dailyCon
 export async function readContent(day: number): Promise<DailyContent | null> {
   // Chargé à part : les horaires s'affichent sans attendre ce fichier.
   const { getSupabase } = await import('../../lib/supabase')
-  const { data } = await getSupabase()
-    .from('daily_contents')
-    .select('*')
-    .eq('day_number', day)
-    .abortSignal(AbortSignal.timeout(MAX_WAIT_MS))
-    .maybeSingle()
-    .throwOnError()
+  const { data } = await withMaxWait((signal) =>
+    getSupabase()
+      .from('daily_contents')
+      .select('*')
+      .eq('day_number', day)
+      .abortSignal(signal)
+      .maybeSingle()
+      .throwOnError(),
+  )
   const content = dailyContentSchema.nullable().parse(data)
   saveStored(storageKey(day), content)
   return content

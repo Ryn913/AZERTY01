@@ -212,6 +212,16 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 - **Consentement :** demandé avant l'enregistrement de données liées à la pratique religieuse. Il peut être retiré.
 - **Âge :** l'utilisateur déclare avoir au moins 15 ans.
 
+### Connexion avec Google
+
+Le bouton est dans l'écran « Réglages », partie « Compte ».
+
+- Google renvoie un code à usage unique (PKCE). Ce code est inutile sans une clé gardée sur l'appareil.
+- La session reste sur l'appareil et se renouvelle seule. On reste connecté après avoir fermé l'application, même hors ligne.
+- « Se déconnecter » concerne cet appareil seulement et marche hors ligne.
+- Si le serveur ne répond pas en 10 secondes, l'application dit qu'elle ne peut pas vérifier le compte. Elle ne dit pas que la personne est déconnectée.
+- Le prénom, l'âge et l'accord ne sont pas encore demandés : c'est la première connexion, une étape à part.
+
 ### Connexion par e-mail
 
 L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion. Il faut un service d'envoi externe et un nom de domaine, soit environ 10 € par an.
@@ -220,7 +230,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 
 **Prérequis :** acheter le nom de domaine et choisir le service d'envoi avant de développer cette connexion.
 
-**Navigateurs intégrés :** Google peut refuser la connexion dans le navigateur interne d'Instagram ou de TikTok. L'application doit proposer d'ouvrir la page dans Safari ou Chrome.
+**Navigateurs intégrés :** Google peut refuser la connexion dans le navigateur interne d'Instagram ou de TikTok. L'application y remplace le bouton Google par une consigne et un lien à copier, pour ouvrir la page dans Safari ou Chrome. Elle reconnaît ces navigateurs à leur nom (`src/features/account/inAppBrowser.ts`).
 
 **Avant l'App Store :** vérifier les règles d'Apple sur la connexion avec un service tiers.
 
@@ -315,6 +325,18 @@ Supabase installe les nouvelles migrations après chaque fusion sur `main`. Aucu
 | Working directory | `.` |
 | Deploy to production | Activé, branche `main`. Ici, « production » veut dire la base de test |
 | Automatic branching | Désactivé : offre payante |
+
+Réglages de la connexion Google. L'identifiant et le secret Google se collent directement dans Supabase, jamais dans le dépôt.
+
+| Où | Réglage | Valeur |
+|---|---|---|
+| Google, client « Application Web » | URI de redirection autorisé | L'adresse « Callback URL » donnée par Supabase |
+| Google, « Audience » | Type et état | Externe, « En production » |
+| Supabase, « Sign In / Providers » | Google | Activé, avec l'identifiant et le secret |
+| Supabase, « URL Configuration » | Site URL | L'adresse de l'application |
+| Supabase, « URL Configuration » | Redirect URLs | L'adresse de l'application suivie de `/reglages` |
+
+La base locale n'a pas d'accès Google : le bouton y mène à une page d'erreur de Supabase. Les tests de parcours utilisent une fausse page Google.
 
 ## 10. Coûts prévus
 
