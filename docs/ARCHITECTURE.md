@@ -127,7 +127,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `families` | `id`, `name`, `owner_id`, `trial_ends_at` | Membres |
 | `family_members` | `family_id`, `user_id`, `joined_at` | Membres |
 | `invitations` | `family_id`, `token_hash`, `expires_at`, `revoked_at` | Propriétaire, sans le jeton |
-| `goals` | `id`, `family_id` ou `user_id`, `type`, `title`, `target`, `start_date`, `end_date`, `is_active` | Propriétaire de l'objectif, ou membres |
+| `goals` | `id`, `family_id` ou `user_id`, `type`, `title`, `target`, `start_date`, `end_date` | Propriétaire de l'objectif, ou membres |
 | `goal_parts` | `goal_id`, `part_number`, `assigned_to`, `completed_at` | Comme l'objectif |
 | `goal_progress` | `goal_id`, `user_id`, `date`, `amount` | Comme l'objectif |
 | `iftar_meals` | `family_id`, `date`, `cook_id`, `menu`, `notes` | Membres |
@@ -145,7 +145,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Un objectif appartient à une personne **ou** à un groupe, jamais aux deux.
 - 6 membres maximum par groupe, même si deux personnes rejoignent en même temps.
 - Le propriétaire est noté dans `families.owner_id` et doit être membre du groupe. Il ne peut donc ni partir ni supprimer son compte sans transférer ou supprimer le groupe.
-- Sans Premium, un seul objectif commun est modifiable : celui marqué `is_active`, au départ le premier créé. On ne peut pas en créer d'autre. Après un essai, les autres restent visibles, en lecture seule.
+- Sans Premium, on ne crée ni ne modifie aucun objectif, personnel ou commun. Ceux créés pendant l'essai restent visibles et peuvent être effacés.
 - Un objectif personnel ne peut pas devenir commun, ni l'inverse.
 - Une part n'est jamais prise deux fois. Quand un compte est supprimé, ses parts terminées restent, sans nom, et les autres redeviennent libres.
 - Un seul essai par propriétaire, même s'il crée un autre groupe.
@@ -179,7 +179,6 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |
 | `accept_invitation(token)` | Vérifie la validité et la limite, puis ajoute le membre |
 | `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
-| `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
 
 ### Edge Functions (secrets ou services externes)
