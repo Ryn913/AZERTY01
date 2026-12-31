@@ -1,4 +1,5 @@
 import { Fragment, useMemo } from 'react'
+import { CalendarButton } from './CalendarButton'
 import type { City } from './city'
 import { SHOWN_TIMES, type ShownTime } from './nextTime'
 import { addDays, formatTime, getDayTimes } from './prayerTimes'
@@ -35,6 +36,7 @@ export function MonthTimes({ city, settings }: { city: City; settings: Settings 
         Suhoor : heure de fin. Iftar : heure du Maghrib. Dates et horaires provisoires, à comparer
         avec ceux de sa mosquée.
       </p>
+      <CalendarButton city={city} days={days} />
       {days.some(({ date }) => date === today) && (
         <a
           href="#aujourdhui"

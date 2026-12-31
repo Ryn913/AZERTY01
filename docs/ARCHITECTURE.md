@@ -84,7 +84,7 @@ Supabase (région UE)
 - Pour les rappels, l'appareil envoie seulement une liste d'heures d'envoi, jamais la ville.
 - Toutes les minutes, une tâche planifiée cherche les rappels à envoyer. Elle n'appelle la fonction d'envoi que s'il y en a.
 - L'application recalcule la liste à chaque ouverture et à chaque changement de réglage.
-- **Secours :** export d'un fichier calendrier `.ics` avec les horaires du mois.
+- **Secours :** le bouton « Ajouter au calendrier » de la page « Mois » crée un fichier `.ics` sur l'appareil, avec la fin du suhoor (alerte 30 minutes avant) et l'iftar (alerte à l'heure). Le fichier est téléchargé, sauf dans l'application installée sur iPhone : un téléchargement y bloque l'écran, donc elle ouvre le menu de partage. **À vérifier sur un vrai iPhone et un vrai Android.**
 
 **Limites acceptées :** un rappel peut arriver en retard. Sur iPhone, il faut iOS 16.4 ou plus et l'application sur l'écran d'accueil.
 
