@@ -1,17 +1,7 @@
 import { useState } from 'react'
+import { downloadFile, isInstalledOnIphone, shareFile } from '../../lib/sendFile'
 import { createCalendarFile, type Day } from './calendarFile'
 import type { City } from './city'
-
-/** Vrai seulement sur iPhone et iPad, quand l'application est ouverte depuis l'écran d'accueil. */
-const isInstalledOnIphone = () => (navigator as { standalone?: boolean }).standalone === true
-
-function download(file: File) {
-  const link = document.createElement('a')
-  // L'adresse n'est jamais libérée : Safari la relit quand la personne accepte le fichier.
-  link.href = URL.createObjectURL(file)
-  link.download = file.name
-  link.click()
-}
 
 export function CalendarButton({ city, days }: { city: City; days: Day[] }) {
   const [message, setMessage] = useState('')
@@ -22,16 +12,9 @@ export function CalendarButton({ city, days }: { city: City; days: Day[] }) {
       type: 'text/calendar',
     })
     if (!isInstalledOnIphone()) {
-      download(file)
+      downloadFile(file)
       setMessage('Fichier créé. L’ouvrir pour ajouter les horaires au calendrier.')
-      return
-    }
-    // Un téléchargement y bloque l'écran, sans retour possible (bugs.webkit.org/show_bug.cgi?id=290847).
-    try {
-      await navigator.share({ files: [file] })
-    } catch (error) {
-      // Fermer le menu de partage n'est pas une erreur.
-      if (error instanceof DOMException && error.name === 'AbortError') return
+    } else if (!(await shareFile(file))) {
       setMessage('Le fichier n’a pas pu être partagé. Réessayer, ou ouvrir l’application dans Safari.')
     }
   }

@@ -121,8 +121,9 @@ Supabase (région UE)
 
 ### F5. Cartes à partager
 
-- Image créée sur l'appareil, puis envoyée avec le menu de partage du téléphone.
-- Si ce menu n'est pas disponible, l'image est téléchargée.
+- Image créée sur l'appareil, puis envoyée avec le menu de partage du téléphone. L'application lui donne l'image seule, sans texte ni lien à côté.
+- Si ce menu n'est pas disponible ou refuse l'image, elle est téléchargée. Exception : l'application installée sur iPhone ne télécharge jamais, car l'écran y reste bloqué.
+- L'image contient seulement le texte du jour, sa source, le nom et l'adresse de l'application, et le prénom si la personne l'écrit. Ce prénom est vide au départ, jamais lu dans le compte et jamais enregistré.
 - Aucune image n'est stockée sur nos serveurs.
 - Deux formats : story (1080 × 1920) et carré (1080 × 1080). La source est toujours écrite, avec le degré pour un hadith.
 - Police : Amiri (paquet `@fontsource/amiri`, licence libre OFL). Elle est livrée avec le site et gardée sur l'appareil : l'arabe a les mêmes lettres partout, même sans Internet.
