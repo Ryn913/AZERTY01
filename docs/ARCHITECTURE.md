@@ -139,6 +139,9 @@ Supabase (région UE)
 - Seuls les champs changés sont envoyés : si un proche choisit le menu et un autre le cuisinier, les deux choix restent. Pour un même champ, le dernier enregistré compte.
 - Tous les membres remplissent le planning et la liste, pas seulement le propriétaire.
 - Seul un membre du groupe peut être cuisinier. S'il part, le repas reste, sans cuisinier.
+- **Écran « Liste de courses »** (`/courses`) : un champ pour ajouter, une case par article, et « Retirer ». Ce qui reste à acheter est en haut, ce qui est coché passe en bas. La quantité s'écrit avec le nom de l'article.
+- L'écran relit la liste toutes les 10 secondes. Cocher ne change qu'un seul article, donc deux personnes peuvent cocher en même temps.
+- Hors ligne, la dernière liste reste visible tant que l'écran est ouvert. Un changement non enregistré est signalé sous l'article.
 - La date d'un article coché vient du serveur. Si deux personnes cochent en même temps, la première compte.
 - Réservé au Premium et à l'essai. La base le vérifie à chaque écriture avec `private.can_edit_iftar`. Ensuite, les données existantes restent conservées et visibles, mais ne sont plus modifiables.
 

@@ -123,7 +123,8 @@ function Day({ date, isToday, meal, members, userId, canEdit, mutationKey, save 
     networkMode: 'always',
     onSuccess: () => setIsOpen(false),
     // C'est peut-être fait quand même, ou l'essai vient de finir.
-    onError: () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
+    // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message tarderait.
+    onError: () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
   })
 
   const cook = members.find((member) => member.id === meal?.cook_id)
