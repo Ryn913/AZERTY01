@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 // Textes fictifs : aucun vrai verset ni hadith dans le dépôt public.
@@ -78,6 +79,8 @@ test('créer une image à partager dans les deux formats, même sans Internet', 
   page,
   context,
 }) => {
+  // Un appareil sans menu de partage : l'image se télécharge.
+  await page.addInitScript(() => Object.assign(navigator, { canShare: undefined }))
   await openAt(page, '2027-02-10T12:00:00Z')
   await expect(page.getByText('EXEMPLE du jour 3')).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
@@ -103,6 +106,41 @@ test('créer une image à partager dans les deux formats, même sans Internet', 
   await page.getByLabel('Carré').check()
   await page.getByLabel('Hadith').check()
   expect(await size('Image à partager : Hadith')).toEqual([1080, 1080])
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Télécharger l’image' }).click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toBe('ramadan-hadith.png')
+  const file = await readFile(await download.path())
+  expect(file.subarray(1, 4).toString()).toBe('PNG')
+  await expect(page.getByText('Image téléchargée.')).toBeVisible()
+})
+
+test('partager l’image avec un prénom : le menu du téléphone reçoit l’image à jour', async ({ page }) => {
+  // Faux menu de partage : note ce que l'application lui donne, et si l'appui compte encore.
+  await page.addInitScript(() => {
+    const shared: object[] = []
+    Object.assign(window, { shared })
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async ({ files, ...others }: { files: File[] }) => {
+        const isAllowed = navigator.userActivation.isActive
+        const sizes = files.map(({ name, size }) => [name, size > 10_000])
+        shared.push({ isAllowed, sizes, others })
+      },
+    })
+  })
+  await openAt(page, '2027-02-10T12:00:00Z')
+  await page.getByText('Créer une image à partager').click()
+  const image = page.getByRole('img', { name: 'Image à partager : Verset' })
+  const before = await image.getAttribute('src')
+
+  await page.getByLabel('Prénom (facultatif)').fill('Exemple')
+  await page.getByRole('button', { name: 'Partager l’image' }).click()
+  expect(await image.getAttribute('src')).not.toBe(before)
+  expect(await page.evaluate(() => (window as unknown as { shared: object[] }).shared)).toEqual([
+    { isAllowed: true, sizes: [['ramadan-verset.png', true]], others: {} },
+  ])
 })
 
 test('application rouverte sans Internet : la fiche déjà lue reste, les autres attendent', async ({
