@@ -116,6 +116,9 @@ Supabase (région UE)
 - **Inviter :** seul le propriétaire crée un lien. Le menu de partage du téléphone s'ouvre aussitôt ; le lien peut aussi être copié. « Annuler les liens » arrête tous les liens encore valables, sans retirer de membre.
 - **Rejoindre** (`/rejoindre#jeton`) : la page montre le nom du groupe et qui invite. La connexion et l'accord se font sur cette même page.
 - **Jeton :** il est placé après « # », donc le navigateur ne l'envoie ni à l'hébergeur ni à Google. Il reste sur l'appareil jusqu'à l'arrivée dans le groupe, ou jusqu'à un refus.
+- **Partir :** un membre part quand il veut, même sans accord actif. Le propriétaire doit d'abord donner le groupe à un autre membre, ou le supprimer.
+- **Retirer un membre :** seul le propriétaire le peut. Cela annule aussi les liens d'invitation, sinon la personne pourrait revenir avec un ancien lien.
+- Après un départ, la personne ne voit plus rien du groupe. Ses parts terminées restent, sans nom, et les autres redeviennent libres. Son avancée dans les objectifs communs est effacée. Ses objectifs personnels ne changent pas.
 - Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
 - **Plan de lecture** (`src/features/goals/readingPlan.ts`) : ce qui reste à lire est réparti en parts entières sur les jours qui restent, et recalculé chaque jour. S'il y a un reste, les premiers jours en prennent un de plus. La part du jour ne change pas pendant qu'on lit.
@@ -206,7 +209,10 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `revoke_invitation(invitation_id)` | Propriétaire seulement : annule un lien |
 | `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |
 | `accept_invitation(token)` | Vérifie le lien, l'accord et la limite, puis ajoute le membre |
-| `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
+| `leave_family(family_id)` | Membre : quitte le groupe. Refusé au propriétaire |
+| `remove_member(family_id, user_id)` | Propriétaire seulement : retire un membre et annule les liens |
+| `transfer_family(family_id, new_owner_id)` | Propriétaire seulement : donne le groupe à un autre membre |
+| `delete_family(family_id)` | Propriétaire seulement : supprime le groupe et tout ce qu'il contient |
 | `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
 | `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
@@ -295,7 +301,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 - Invitations : jeton aléatoire d'au moins 128 bits, stocké sous forme d'empreinte, valable 7 jours, révocable.
 - Un même lien d'invitation sert à plusieurs personnes, jusqu'à 6 membres.
 - Limitation du nombre d'essais sur les invitations, les signalements et le paiement.
-- Invitations : après 10 liens refusés, une heure de blocage. On garde seulement une empreinte du compte ou de l'adresse IP, effacée au premier essai qui suit cette heure. **À vérifier en ligne :** l'adresse IP reçue est bien celle du visiteur.
+- Invitations : après 10 liens refusés, une heure de blocage. On garde seulement une empreinte du compte ou de l'adresse IP, effacée au premier essai qui suit cette heure. Vérifié en ligne le 1er janvier 2027 : l'adresse IP reçue est bien celle du visiteur.
 - Signalements : 10 par heure, avec la même sorte d'empreinte temporaire. Le signalement gardé ne dit pas de qui il vient.
 - Politique de sécurité du contenu (CSP) stricte, aucun script publicitaire. Le navigateur charge seulement les fichiers du site et parle seulement à la base. Aucun autre site ne peut afficher l'application dans une de ses pages.
 - Ces règles sont dans `scripts/security-headers.ts`. La construction en fait un fichier `_headers`, lu par Cloudflare, avec l'adresse exacte de la base (`VITE_SUPABASE_URL`). Les tests de parcours tournent avec ces règles, mais pas `npm run dev`.

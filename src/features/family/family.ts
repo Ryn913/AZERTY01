@@ -14,12 +14,16 @@ const familySchema = z
   })
   .nullable()
 
+export type Member = { id: string; firstName: string; isOwner: boolean }
 export type Family = {
   id: string
   name: string
   /** Du plus ancien au plus récent. */
-  members: { id: string; firstName: string; isOwner: boolean }[]
+  members: Member[]
 }
+
+/** Partir ou supprimer le groupe, retirer un membre ou lui donner le groupe. */
+export type FamilyChange = { type: 'leave' | 'delete' } | { type: 'remove' | 'transfer'; member: Member }
 
 /** Lit le groupe de la personne connectée, ou `null`. La base ne montre jamais les autres groupes. */
 export function readFamily(): Promise<Family | null> {
@@ -57,4 +61,35 @@ export async function createFamily(name: string): Promise<Family> {
   const family = await readFamily()
   if (!family) throw new Error('Groupe introuvable')
   return family
+}
+
+/**
+ * Fait ce changement, puis donne le groupe tel qu'il est devenu, ou `null`. Il n'est pas relu :
+ * après un départ, une lecture ratée laisserait l'ancien groupe à l'écran.
+ */
+export async function changeFamily(family: Family, change: FamilyChange): Promise<Family | null> {
+  const ask = (name: string, details?: { user_id: string } | { new_owner_id: string }) =>
+    withMaxWait((signal) =>
+      getSupabase()
+        .rpc(name, { family_id: family.id, ...details })
+        .abortSignal(signal)
+        .throwOnError(),
+    )
+  switch (change.type) {
+    case 'leave':
+      await ask('leave_family')
+      return null
+    case 'delete':
+      await ask('delete_family')
+      return null
+    case 'remove':
+      await ask('remove_member', { user_id: change.member.id })
+      return { ...family, members: family.members.filter(({ id }) => id !== change.member.id) }
+    case 'transfer':
+      await ask('transfer_family', { new_owner_id: change.member.id })
+      return {
+        ...family,
+        members: family.members.map((member) => ({ ...member, isOwner: member.id === change.member.id })),
+      }
+  }
 }
