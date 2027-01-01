@@ -196,6 +196,8 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Un seul essai par propriétaire, même s'il crée un autre groupe. Un seul aussi par groupe : sinon, donner le groupe relancerait l'essai.
 - Qui a déjà fait un essai est noté dans `private.trials`, invisible depuis l'application. Cette trace est effacée avec le compte.
 - Une personne appartient à un seul groupe en V1.
+- « Télécharger mes données », dans les réglages, donne un fichier avec tout ce qui est lié à la personne. Il marche aussi sans accord actif. Il ne contient rien sur les proches : ni leurs prénoms, ni leurs lectures, ni les notes des repas, que tout le groupe écrit.
+- **Nouvelle table liée à une personne :** l'ajouter à `export_my_data()`. Un test de la base échoue si elle est oubliée.
 - Supprimer un compte efface ses données personnelles. Si le propriétaire part, il transfère le groupe ou le supprime.
 - Les rappels envoyés sont effacés après 7 jours.
 
@@ -231,7 +233,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `transfer_family(family_id, new_owner_id)` | Propriétaire seulement : donne le groupe à un autre membre |
 | `delete_family(family_id)` | Propriétaire seulement : supprime le groupe et tout ce qu'il contient |
 | `set_active_goal(goal_id)` | Propriétaire seulement : choisit l'objectif modifiable en version gratuite |
-| `export_my_data()` | Retourne les données de la personne |
+| `export_my_data()` | Retourne les données de la personne, et rien sur ses proches |
 | `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
 | `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |
 
