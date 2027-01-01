@@ -123,6 +123,10 @@ Supabase (région UE)
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
 - **Plan de lecture** (`src/features/goals/readingPlan.ts`) : ce qui reste à lire est réparti en parts entières sur les jours qui restent, et recalculé chaque jour. S'il y a un reste, les premiers jours en prennent un de plus. La part du jour ne change pas pendant qu'on lit.
 - Le plan ne donne jamais de « retard » : les écrans montrent seulement ce qu'il reste à lire, sans reproche.
+- **Écran « Mes objectifs »** (`/objectifs`) : les objectifs personnels. On les compte en juz ou en pages. Le nombre de pages est à écrire, car il dépend de l'édition.
+- L'écran « Aujourd'hui » montre la part du jour de chaque objectif en cours, avec un bouton pour la noter en un geste. Il y mène aussi, car la barre du bas n'a pas la place pour un cinquième écran.
+- L'avancée notée est le total lu dans la journée : la noter deux fois ne compte pas double, et on peut la corriger le jour même.
+- Un objectif est terminé quand tout est lu. Après la date de fin, on peut le prolonger.
 - Une part libre n'a pas de ligne en base. La prendre crée la ligne, la rendre l'efface.
 - Seul le propriétaire du groupe crée, modifie et supprime les objectifs communs. Les membres prennent des parts et notent leur avancée.
 - Le recalcul du plan est une fonction pure, testée sans base de données.
@@ -258,7 +262,7 @@ Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'ac
 - **Retirer l'accord :** possible à tout moment au même endroit. Le prénom et la preuve de l'accord restent jusqu'à la suppression du compte.
 - **Âge :** la base ne garde pas l'âge. La déclaration « au moins 15 ans » fait partie du texte accepté.
 - **Changer le texte** de `ConsentForm.tsx` : changer aussi la version dans `profile.ts`. L'accord est alors demandé à nouveau.
-- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. À faire aussi pour les objectifs, les repas et les rappels.
+- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. Pour les objectifs, une règle RLS le vérifie avec `private.has_consent()` ; sans accord, on peut encore les lire et les effacer. À faire aussi pour les repas et les rappels.
 
 **À faire avant l'ouverture :** faire relire le texte de l'accord. Il est provisoire.
 

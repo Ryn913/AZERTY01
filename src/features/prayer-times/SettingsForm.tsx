@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { formatDay } from '../../lib/formatDay'
 import { addDays, METHODS, PRAYERS, type Prayer } from './prayerTimes'
-import { formatDay, RAMADAN_START } from './ramadan'
+import { RAMADAN_START } from './ramadan'
 import { DEFAULT_SETTINGS, loadSettings, MAX_MINUTES, saveSettings, type Settings } from './settings'
 
 const FRANCE_METHODS: [Settings['method'], string][] = [

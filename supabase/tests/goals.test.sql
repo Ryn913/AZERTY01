@@ -1,6 +1,6 @@
 -- Personnes fictives : 1 (propriétaire) et 3 dans la famille A, 2 dans la famille B, 4 sans groupe.
 begin;
-select plan(96);
+select plan(108);
 
 create function pg_temp.person(n int) returns uuid language sql immutable as $$
   select format('00000000-0000-0000-0000-00000000000%s', n)::uuid;
@@ -214,10 +214,41 @@ select is(pg_temp.touched('update public.goal_parts set completed_at = now()'), 
 select is(pg_temp.touched('update public.goal_progress set amount = 9'), 0, 'Et ne change plus son avancée');
 reset role;
 
--- Supprimer
+-- Sans accord actif : rien ne s'enregistre, mais on peut lire et effacer
 select pg_temp.log_in(4);
 select pg_temp.add_goal('Perso 4', auth.uid(), null), pg_temp.take_part('Perso 4', 1), pg_temp.note('Perso 4', 1);
+select pg_temp.add_goal('À effacer', auth.uid(), null);
+update public.consents set withdrawn_at = now();
+insert into public.consents (type, version) values ('autre', 'exemple'); -- un autre accord ne compte pas
+select throws_ok(query, '42501', null, 'Refusé sans accord : ' || query)
+from unnest(array[
+  $$select pg_temp.add_goal('Sans accord', auth.uid(), null)$$,
+  $$update public.goals set title = 'Sans accord'$$,
+  $$select pg_temp.take_part('Perso 4', 2)$$,
+  'update public.goal_parts set completed_at = now()',
+  $$select pg_temp.note('À effacer', 1)$$,
+  $$select pg_temp.correct_note('Perso 4', 2)$$,
+  'update public.goal_progress set amount = 2'
+]) as query;
+select results_eq('select title from public.goals order by title', array['À effacer', 'Perso 4'], 'Sans accord, on voit ses objectifs');
+select is(pg_temp.touched($$ delete from public.goals where title = 'À effacer' $$), 1, 'Et on peut les effacer');
+insert into public.consents (type, version) values ('account', 'exemple');
+select lives_ok($$ select pg_temp.correct_note('Perso 4', 2) $$, 'Avec un nouvel accord, tout remarche');
+update public.consents set withdrawn_at = now() where type = 'account';
 reset role;
+
+-- Si la réponse se perd, réessayer ne crée pas un deuxième objectif
+create function pg_temp.add_known_goal() returns void language sql as $$
+  insert into public.goals (id, user_id, type, title, target, start_date, end_date)
+    values (pg_temp.person(9), auth.uid(), 'exemple', 'Perso 1', 30, '2027-02-08', '2027-03-09');
+$$;
+grant execute on function pg_temp.add_known_goal() to authenticated;
+select pg_temp.log_in(1);
+select lives_ok('select pg_temp.add_known_goal()', 'L''application choisit l''identifiant');
+select throws_ok('select pg_temp.add_known_goal()', '23505', null, 'Le même objectif n''est pas créé deux fois');
+reset role;
+
+-- Supprimer, même sans accord
 select lives_ok('delete from auth.users where id in (pg_temp.person(3), pg_temp.person(4))', 'Deux comptes sont supprimés');
 select is_empty($$ select * from public.goals where title = 'Perso 4' $$, 'Un objectif personnel part avec son compte');
 select results_eq($$ select part_number, assigned_to from public.goal_parts where goal_id = pg_temp.id('Commun') $$,
