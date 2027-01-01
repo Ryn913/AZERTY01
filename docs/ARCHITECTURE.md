@@ -198,7 +198,9 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Une personne appartient à un seul groupe en V1.
 - « Télécharger mes données », dans les réglages, donne un fichier avec tout ce qui est lié à la personne. Il marche aussi sans accord actif. Il ne contient rien sur les proches : ni leurs prénoms, ni leurs lectures, ni les notes des repas, que tout le groupe écrit.
 - **Nouvelle table liée à une personne :** l'ajouter à `export_my_data()`. Un test de la base échoue si elle est oubliée.
-- Supprimer un compte efface ses données personnelles. Si le propriétaire part, il transfère le groupe ou le supprime.
+- « Supprimer mon compte », dans les réglages, efface le compte et toutes ses traces, journal des connexions compris. Un test cherche la personne dans chaque table après la suppression.
+- Ce qui a été fait pour le groupe reste, sans nom : parts lues, menus et courses. Le propriétaire doit d'abord donner le groupe ou le supprimer.
+- **Donnée gardée sans lien avec le compte :** l'ajouter à `private.erase_account()`.
 - Les rappels envoyés sont effacés après 7 jours.
 
 ### État Premium
@@ -234,6 +236,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `delete_family(family_id)` | Propriétaire seulement : supprime le groupe et tout ce qu'il contient |
 | `set_active_goal(goal_id)` | Propriétaire seulement : choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne, et rien sur ses proches |
+| `delete_my_account()` | Supprime son propre compte et toutes ses traces. Refusé au propriétaire d'un groupe |
 | `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
 | `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |
 
@@ -285,7 +288,7 @@ Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'ac
 **Limites :**
 
 - Une personne qui ferme l'écran sans répondre garde un compte vide, avec ce que Google a transmis. Prévoir un nettoyage de ces comptes.
-- **À vérifier en ligne :** les journaux de connexion de Supabase peuvent garder l'e-mail un moment après l'effacement.
+- Le journal des connexions gardé dans la base est effacé avec le compte. **À vérifier en ligne :** les journaux techniques de Supabase, hors de la base, peuvent garder l'e-mail un moment. Cette durée est à écrire dans la page de confidentialité.
 
 ### Connexion par e-mail
 

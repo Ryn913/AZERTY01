@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createQueryClient } from '../../lib/queryClient'
 import { AccountSection } from './AccountSection'
@@ -17,6 +18,7 @@ vi.mock('../../lib/supabase', () => ({ getSupabase: () => ({ auth }) }))
 const profile = vi.hoisted(() => ({
   readProfile: vi.fn<(userId: string) => Promise<unknown>>(),
   refuseConsent: vi.fn<() => Promise<void>>(),
+  deleteAccount: vi.fn<() => Promise<void>>(),
 }))
 vi.mock('./profile', () => profile)
 
@@ -34,6 +36,7 @@ beforeEach(() => {
   auth.signOut.mockResolvedValue({ error: null })
   profile.readProfile.mockResolvedValue({ firstName: 'Exemple', hasConsent: true })
   profile.refuseConsent.mockResolvedValue()
+  profile.deleteAccount.mockResolvedValue()
 })
 
 afterEach(() => {
@@ -46,7 +49,9 @@ function open(path = '/reglages') {
   window.history.replaceState(null, '', path)
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <AccountSection />
+      <MemoryRouter>
+        <AccountSection />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -103,6 +108,51 @@ test('refuser l’accord efface le compte, puis propose à nouveau de se connect
   expect(document.activeElement).toBe(message)
   expect(screen.queryByText('exemple@exemple.test')).toBeNull()
   await signInButton()
+})
+
+test('supprimer le compte : ouvrir, confirmer, puis proposer à nouveau de se connecter', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  open()
+  const summary = await screen.findByText('Supprimer mon compte')
+  expect(summary.closest('details')!.open).toBe(false)
+  auth.getSession.mockResolvedValue(signedOut)
+  const confirm = screen.getByText('Supprimer définitivement')
+  fireEvent.click(confirm)
+  fireEvent.click(confirm)
+
+  const message = await screen.findByText('Le compte est effacé.')
+  expect(document.activeElement).toBe(message)
+  expect(profile.deleteAccount).toHaveBeenCalledOnce()
+  expect(screen.queryByText('exemple@exemple.test')).toBeNull()
+  await signInButton()
+})
+
+test('le propriétaire d’un groupe est envoyé vers « Ma famille »', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  profile.deleteAccount.mockRejectedValue(Object.assign(new Error(), { code: 'OWNER_CANNOT_LEAVE' }))
+  open()
+  fireEvent.click(await screen.findByText('Supprimer définitivement'))
+  await screen.findByText(/^Ce compte est propriétaire du groupe familial\./)
+  expect(screen.getByText('Ma famille', { selector: 'a' }).getAttribute('href')).toBe('/famille')
+  screen.getByText('exemple@exemple.test')
+})
+
+test('si la suppression échoue, le dit et garde le compte affiché', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  profile.deleteAccount.mockRejectedValue(new Error('Exemple'))
+  open()
+  fireEvent.click(await screen.findByText('Supprimer définitivement'))
+  await screen.findByText(/^La suppression n’est pas confirmée\./)
+  screen.getByText('exemple@exemple.test')
+  screen.getByText('Supprimer définitivement')
+})
+
+test('sans prénom, un seul bouton efface le compte', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  profile.readProfile.mockResolvedValue({ firstName: null, hasConsent: false })
+  open()
+  await screen.findByRole('button', { name: 'Refuser et effacer le compte' })
+  expect(screen.queryByText('Supprimer mon compte')).toBeNull()
 })
 
 test('au retour de Google, termine la connexion puis montre le compte', async () => {
