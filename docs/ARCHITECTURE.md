@@ -179,7 +179,8 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 - Sans Premium, un seul objectif commun est modifiable : celui marqué `is_active`, au départ le premier créé. On ne peut pas en créer d'autre. Après un essai, les autres restent visibles, en lecture seule.
 - Un objectif personnel ne peut pas devenir commun, ni l'inverse.
 - Une part n'est jamais prise deux fois. Quand un compte est supprimé, ses parts terminées restent, sans nom, et les autres redeviennent libres.
-- Un seul essai par propriétaire, même s'il crée un autre groupe.
+- Un seul essai par propriétaire, même s'il crée un autre groupe. Un seul aussi par groupe : sinon, donner le groupe relancerait l'essai.
+- Qui a déjà fait un essai est noté dans `private.trials`, invisible depuis l'application. Cette trace est effacée avec le compte.
 - Une personne appartient à un seul groupe en V1.
 - Supprimer un compte efface ses données personnelles. Si le propriétaire part, il transfère le groupe ou le supprime.
 - Les rappels envoyés sont effacés après 7 jours.
@@ -193,6 +194,8 @@ Un groupe est Premium si l'une de ces conditions est vraie :
 
 **Essai :** sans carte bancaire. À la fin, rien n'est prélevé et le groupe redevient gratuit. C'est plus simple, plus honnête, et l'application peut sortir même si le compte de paiement n'est pas encore prêt.
 
+L'écran « Ma famille » montre l'essai (`src/features/billing/`). Tous les membres voient la date de fin, seul le propriétaire le commence. L'affichage utilise `premiumState`, une fonction pure ; la base refait le calcul avec `private.is_premium` avant chaque action réservée.
+
 ## 6. API
 
 ### Accès direct aux données
@@ -204,7 +207,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | Fonction | Rôle |
 |---|---|
 | `create_family(name)` | Avec un accord actif : crée le groupe et ajoute le propriétaire |
-| `start_trial(family_id)` | Démarre l'essai une seule fois |
+| `start_trial(family_id)` | Propriétaire seulement, avec un accord actif : commence l'essai, une seule fois. Retourne la date de fin |
 | `create_invitation(family_id)` | Propriétaire seulement : crée un lien et retourne le jeton une seule fois |
 | `revoke_invitation(invitation_id)` | Propriétaire seulement : annule un lien |
 | `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |

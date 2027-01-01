@@ -3,7 +3,13 @@ import { answerFunction, fakeServer, signIn, signInWithGoogle, USER_ID } from '.
 
 const TOKEN = 'a1'.repeat(16)
 const member = { user_id: USER_ID, profiles: { display_name: 'Exemple' } }
-const family = { id: 'exemple', name: 'Famille Exemple', owner_id: USER_ID, family_members: [member] }
+const family = {
+  id: 'exemple',
+  name: 'Famille Exemple',
+  owner_id: USER_ID,
+  trial_ends_at: null,
+  family_members: [member],
+}
 
 test('inviter : partager le lien en deux gestes, le copier, puis l’annuler', async ({ page, baseURL, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
