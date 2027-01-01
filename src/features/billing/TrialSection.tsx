@@ -73,7 +73,7 @@ export function TrialSection({ userId, familyId, isOwner }: TrialSectionProps) {
         ) : (
           <>
             <p className="mt-1">
-              Pendant 7 jours, tout le groupe peut remplir le planning de l’iftar. Le Premium aura aussi
+              Pendant 7 jours, tout le groupe peut remplir le planning de l’iftar et la liste de courses. Le Premium aura aussi
               plusieurs objectifs communs&nbsp;: cet écran est encore en préparation.
             </p>
             <p className="mt-2">
