@@ -11,6 +11,7 @@ import { JoinPage } from './pages/JoinPage'
 import { MonthPage } from './pages/MonthPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SharedGoalPage } from './pages/SharedGoalPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { TodayPage } from './pages/TodayPage'
 
@@ -26,6 +27,7 @@ export function App() {
           <Route path="famille" element={<FamilyPage />} />
           <Route path="iftar" element={<IftarPage />} />
           <Route path="courses" element={<ShoppingPage />} />
+          <Route path="objectif-commun" element={<SharedGoalPage />} />
           <Route path="objectifs" element={<GoalsPage />} />
           <Route path="reglages" element={<SettingsPage />} />
           <Route path="installer" element={<InstallPage />} />

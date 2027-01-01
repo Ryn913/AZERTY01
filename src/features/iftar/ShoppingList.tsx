@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { readRequiredText } from '../../lib/requiredText'
+import { useListChange } from '../../lib/useListChange'
 import { applyChange, sortItems, type Item, type ShoppingChange } from './shoppingItems'
 
 /** Même limite que dans la base. */
@@ -83,29 +84,12 @@ export function ShoppingList({ userId, familyId, canEdit }: ShoppingListProps) {
 
 /** Change un article, puis relit la liste. */
 function useShoppingChange(userId: string, familyId: string, onDone?: (change: ShoppingChange) => void) {
-  const queryClient = useQueryClient()
-  const queryKey = shoppingKey(userId, familyId)
-
-  return useMutation({
-    mutationKey: queryKey,
-    mutationFn: async (change: ShoppingChange) => (await import('./shopping')).changeItem(familyId, change),
-    networkMode: 'always',
-    onSuccess: async (_data, change) => {
-      // Une lecture commencée avant le changement donnerait l'ancienne liste.
-      await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData<Item[]>(
-        queryKey,
-        (items) => items && applyChange(items, change, new Date().toISOString()),
-      )
-      onDone?.(change)
-      // Si d'autres changements sont en cours, c'est le dernier qui relit la liste.
-      if (queryClient.isMutating({ mutationKey: queryKey }) === 1) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
-    },
-    // C'est peut-être fait quand même, un proche a retiré l'article, ou l'essai vient de finir.
-    // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message tarderait.
-    onError: () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
+  return useListChange<Item[], ShoppingChange>({
+    userId,
+    queryKey: shoppingKey(userId, familyId),
+    save: async (change) => (await import('./shopping')).changeItem(familyId, change),
+    apply: applyChange,
+    onDone,
   })
 }
 
@@ -118,19 +102,19 @@ function AddItem({ userId, familyId, items, onAdded }: AddItemProps) {
     if (field.current) field.current.value = ''
     onAdded()
   })
-  const last = add.variables?.type === 'add' ? add.variables : undefined
+  const last = add.last?.type === 'add' ? add.last : undefined
   // Seule la liste relue fait foi, même si la réponse s'est perdue.
   const hasFailed = add.isError && !items.some((item) => item.id === last?.id)
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const label = readRequiredText(event.currentTarget, 'label')
-    if (!label || add.isPending) return
+    if (!label || add.request) return
     // Le clavier du téléphone reste ouvert pour l'article suivant.
     field.current?.focus()
     // Réessayer après une coupure garde le même identifiant : l'article n'est pas ajouté deux fois.
     const isRetry = add.isError && last?.label === label
-    add.mutate({ type: 'add', id: isRetry ? last.id : crypto.randomUUID(), label })
+    add.send({ type: 'add', id: isRetry ? last.id : crypto.randomUUID(), label })
   }
 
   return (
@@ -152,10 +136,10 @@ function AddItem({ userId, familyId, items, onAdded }: AddItemProps) {
         />
         <button
           type="submit"
-          aria-disabled={add.isPending}
+          aria-disabled={Boolean(add.request)}
           className="rounded-lg bg-night px-5 py-3 font-semibold text-white outline-night"
         >
-          {add.isPending ? 'Ajout…' : 'Ajouter'}
+          {add.request ? 'Ajout…' : 'Ajouter'}
         </button>
       </div>
       <div role="status" className="sr-only">
@@ -184,16 +168,8 @@ function ItemRow({ userId, familyId, item, canEdit, onRemoved }: ItemRowProps) {
   const change = useShoppingChange(userId, familyId, ({ type }) => {
     if (type === 'remove') onRemoved()
   })
-  const [request, setRequest] = useState<ShoppingChange>()
-  // `change` connaît la demande un peu après le clic : sans `request`, la case reviendrait un instant en arrière.
-  const isBusy = request !== undefined && (change.variables !== request || change.isPending)
   // La case réagit tout de suite, même si le réseau est lent.
-  const isChecked = isBusy && request.type === 'check' ? request.isChecked : item.checked_at !== null
-  const send = (next: ShoppingChange) => {
-    if (isBusy) return
-    setRequest(next)
-    change.mutate(next)
-  }
+  const isChecked = change.request?.type === 'check' ? change.request.isChecked : item.checked_at !== null
 
   return (
     <li>
@@ -203,7 +179,7 @@ function ItemRow({ userId, familyId, item, canEdit, onRemoved }: ItemRowProps) {
             type="checkbox"
             checked={isChecked}
             disabled={!canEdit}
-            onChange={() => send({ type: 'check', id: item.id, isChecked: !isChecked })}
+            onChange={() => change.send({ type: 'check', id: item.id, isChecked: !isChecked })}
             className="mt-1 size-5 shrink-0 accent-night"
           />
           <span className={isChecked ? 'line-through' : 'text-night'}>{item.label}</span>
@@ -211,7 +187,7 @@ function ItemRow({ userId, familyId, item, canEdit, onRemoved }: ItemRowProps) {
         {canEdit && (
           <button
             type="button"
-            onClick={() => send({ type: 'remove', id: item.id })}
+            onClick={() => change.send({ type: 'remove', id: item.id })}
             className="shrink-0 py-4 font-semibold text-night underline underline-offset-4"
           >
             Retirer <span className="sr-only">«&nbsp;{item.label}&nbsp;»</span>

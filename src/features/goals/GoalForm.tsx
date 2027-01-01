@@ -14,13 +14,17 @@ type GoalFormProps = {
   fields: GoalFields
   /** Changer l'unité d'un objectif commencé fausserait son avancée. */
   canChangeUnit?: boolean
+  maxTarget?: number
   submitLabel: string
   isSaving: boolean
   hasFailed: boolean
+  /** Pourquoi l'enregistrement a échoué, si ce n'est pas le réseau. */
+  failure?: string
   onSave: (fields: GoalFields) => void
 }
 
-export function GoalForm({ fields, canChangeUnit, submitLabel, isSaving, hasFailed, onSave }: GoalFormProps) {
+export function GoalForm(props: GoalFormProps) {
+  const { fields, canChangeUnit, maxTarget = MAX_TARGET, submitLabel, isSaving, hasFailed, failure, onSave } = props
   const [unit, setUnit] = useState(fields.type)
   const [start, setStart] = useState(fields.start_date)
 
@@ -76,7 +80,7 @@ export function GoalForm({ fields, canChangeUnit, submitLabel, isSaving, hasFail
             inputMode="numeric"
             required
             min={1}
-            max={MAX_TARGET}
+            max={maxTarget}
             defaultValue={unit === fields.type ? fields.target : ''}
             aria-describedby={unit === 'pages' ? `${id}-help` : undefined}
             className={fieldStyle}
@@ -111,7 +115,8 @@ export function GoalForm({ fields, canChangeUnit, submitLabel, isSaving, hasFail
       <div role="alert">
         {hasFailed && !isSaving && (
           <p className="mt-4 font-semibold text-night">
-            L’enregistrement n’est pas confirmé. Vérifier la connexion Internet, puis réessayer.
+            {failure ??
+              'L’enregistrement n’est pas confirmé. Vérifier la connexion Internet, puis réessayer.'}
           </p>
         )}
       </div>

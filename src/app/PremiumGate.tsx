@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { RetryMessage } from '../components/RetryMessage'
 import { usePremium } from '../features/billing/usePremium'
 import type { Family } from '../features/family/family'
-import { useFamily } from '../features/family/useFamily'
-import { AccountGate } from './AccountGate'
+import { FamilyGate, Unread } from './FamilyGate'
 
 type PremiumGateProps = {
   /** À quoi sert cet écran. */
@@ -15,54 +13,24 @@ type PremiumGateProps = {
 }
 
 /** Affiche un écran Premium du groupe. Sans Premium, il se lit seulement, et l'écran dit pourquoi. */
-export function PremiumGate({ intro, ...props }: PremiumGateProps) {
+export function PremiumGate({ intro, what, children }: PremiumGateProps) {
   return (
-    <AccountGate intro={intro}>
-      {(userId) => (
-        <>
-          {intro}
-          <FamilyGate key={userId} userId={userId} {...props} />
-        </>
+    <FamilyGate intro={intro}>
+      {(group) => (
+        <PremiumGroup {...group} what={what}>
+          {children}
+        </PremiumGroup>
       )}
-    </AccountGate>
+    </FamilyGate>
   )
 }
 
-function FamilyGate({ userId, what, children }: Omit<PremiumGateProps, 'intro'> & { userId: string }) {
-  const { data: family, ...familyQuery } = useFamily(userId)
-  const { data: premium, ...premiumQuery } = usePremium(userId, family?.id)
+type PremiumGroupProps = Omit<PremiumGateProps, 'intro'> & { userId: string; family: Family; isOwner: boolean }
 
-  if (family === null) {
-    return (
-      <>
-        <p className="mt-4">Pour commencer, il faut un groupe familial.</p>
-        <Link
-          to="/famille"
-          className="mt-6 inline-block rounded-lg bg-night px-5 py-3 font-semibold text-white outline-night"
-        >
-          Ouvrir «&nbsp;Ma famille&nbsp;»
-        </Link>
-      </>
-    )
-  }
-  if (!family || !premium) {
-    const unread = family ? premiumQuery : familyQuery
-    return (
-      <div className="mt-6">
-        {unread.errorUpdateCount > 0 ? (
-          <RetryMessage
-            title="Impossible de lire le groupe pour le moment."
-            isRetrying={unread.isFetching}
-            onRetry={unread.refetch}
-          />
-        ) : (
-          <p>Chargement…</p>
-        )}
-      </div>
-    )
-  }
+function PremiumGroup({ userId, family, isOwner, what, children }: PremiumGroupProps) {
+  const { data: premium, ...query } = usePremium(userId, family.id)
 
-  const isOwner = family.members.some((member) => member.isOwner && member.id === userId)
+  if (!premium) return <Unread {...query} />
   return (
     <>
       {premium.status === 'TRIAL_ENDED' && (

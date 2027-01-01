@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
+import { EditGoal } from './EditGoal'
 import { GoalForm } from './GoalForm'
 import { GoalProgress } from './GoalProgress'
 import type { Goal } from './goals'
@@ -60,7 +61,7 @@ export function GoalsSection({ userId, today, ramadan }: GoalsSectionProps) {
         {goals.map((goal) => (
           <li key={goal.id} className="rounded-lg border border-moon bg-white p-5">
             <GoalProgress userId={userId} goal={goal} today={today} heading="h2" />
-            <EditGoal
+            <EditPersonalGoal
               userId={userId}
               goal={goal}
               onDelete={() => {
@@ -124,46 +125,23 @@ export function GoalsIntro() {
   )
 }
 
-type EditGoalProps = { userId: string; goal: Goal; onDelete: () => void }
+type EditPersonalGoalProps = { userId: string; goal: Goal; onDelete: () => void }
 
-function EditGoal({ userId, goal, onDelete }: EditGoalProps) {
+function EditPersonalGoal({ userId, goal, onDelete }: EditPersonalGoalProps) {
   const update = useGoalChange(userId)
   const remove = useGoalChange(userId)
 
   return (
-    <details>
-      <summary className="py-[0.625em] font-semibold text-night">Modifier ou supprimer</summary>
-      <GoalForm
-        fields={goal}
-        submitLabel="Enregistrer les changements"
-        isSaving={update.isPending}
-        hasFailed={update.isError}
-        onSave={(fields) => update.mutate(({ updateGoal }) => updateGoal(goal.id, fields))}
-      />
-      <div role="status">{update.isSuccess && <p className="mt-3 text-night">L’objectif est modifié.</p>}</div>
-      <details className="mt-3">
-        <summary className="py-[0.625em] font-semibold text-night">Supprimer l’objectif</summary>
-        <p>L’objectif et son avancée seront effacés. On ne peut pas revenir en arrière.</p>
-        <button
-          type="button"
-          aria-disabled={remove.isPending}
-          onClick={() => {
-            if (remove.isPending) return
-            onDelete()
-            remove.mutate(({ deleteGoal }) => deleteGoal(goal.id))
-          }}
-          className="mt-3 rounded-lg border-2 border-night px-5 py-3 font-semibold text-night"
-        >
-          {remove.isPending ? 'Suppression…' : 'Supprimer définitivement'}
-        </button>
-        <div role="alert">
-          {remove.isError && (
-            <p className="mt-3 font-semibold text-night">
-              La suppression n’est pas confirmée. Vérifier la connexion Internet, puis réessayer.
-            </p>
-          )}
-        </div>
-      </details>
-    </details>
+    <EditGoal
+      goal={goal}
+      warning="L’objectif et son avancée seront effacés."
+      update={update}
+      remove={remove}
+      onUpdate={(fields) => update.mutate(({ updateGoal }) => updateGoal(goal.id, fields))}
+      onDelete={() => {
+        onDelete()
+        remove.mutate(({ deleteGoal }) => deleteGoal(goal.id))
+      }}
+    />
   )
 }
