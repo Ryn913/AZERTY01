@@ -4,10 +4,11 @@ import { OpenInBrowser } from '../../components/OpenInBrowser'
 import { RetryMessage } from '../../components/RetryMessage'
 import { isInAppBrowser } from '../../lib/inAppBrowser'
 import { PERSONAL_DATA } from '../../lib/queryClient'
+import { DeleteAccountSection } from './DeleteAccountSection'
 import { GoogleLogo } from './GoogleLogo'
 import { MyDataSection } from './MyDataSection'
 import { ProfileSection } from './ProfileSection'
-import { ACCOUNT_KEY, isBackFromGoogle, useAccount } from './useAccount'
+import { ACCOUNT_KEY, isBackFromGoogle, useAccount, useProfile } from './useAccount'
 
 const focus = (element: HTMLElement | null) => element?.focus()
 
@@ -18,6 +19,7 @@ export function AccountSection() {
   const [isErased, setIsErased] = useState(false)
 
   const { data: account, errorUpdateCount, isFetching, refetch } = useAccount()
+  const { data: profile } = useProfile(account?.id)
   const signOut = useMutation({
     mutationFn: async () => (await import('./session')).signOut(),
     networkMode: 'always',
@@ -26,6 +28,10 @@ export function AccountSection() {
   const forgetAccount = () => {
     queryClient.removeQueries({ queryKey: [PERSONAL_DATA] })
     queryClient.setQueryData(ACCOUNT_KEY, null)
+  }
+  const showErased = () => {
+    setIsErased(true)
+    forgetAccount()
   }
 
   const isRead = account !== undefined
@@ -56,14 +62,7 @@ export function AccountSection() {
           >
             Connecté avec <strong className="text-night">{account.email}</strong>.
           </p>
-          <ProfileSection
-            key={account.id}
-            userId={account.id}
-            onErased={() => {
-              setIsErased(true)
-              forgetAccount()
-            }}
-          />
+          <ProfileSection key={account.id} userId={account.id} onErased={showErased} />
           <MyDataSection />
           <button
             type="button"
@@ -72,6 +71,8 @@ export function AccountSection() {
           >
             Se déconnecter
           </button>
+          {/* Sans prénom, c'est « Refuser et effacer le compte » qui l'efface, plus haut. */}
+          {profile && profile.firstName !== null && <DeleteAccountSection onErased={showErased} />}
         </>
       ) : isRead ? (
         <>

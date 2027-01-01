@@ -87,6 +87,24 @@ test('télécharger ses données, avec un accord puis après son retrait', async
   expect(await download()).toEqual(data)
 })
 
+test('supprimer son compte : confirmer, puis ne plus être connecté', async ({ page }) => {
+  const { rows, writes } = await fakeServer(page)
+  rows.profiles = [{ display_name: 'Exemple' }]
+  rows.consents = [{ id: 1 }]
+  await signInWithGoogle(page)
+  const confirm = page.getByRole('button', { name: 'Supprimer définitivement' })
+  await expect(account(page)).toBeVisible()
+  await expect(confirm).toBeHidden()
+
+  await page.getByText('Supprimer mon compte').click()
+  await confirm.dblclick()
+  await expect(page.getByText('Le compte est effacé.', { exact: true })).toBeInViewport()
+  expect(writes).toEqual(['POST delete_my_account'])
+  await page.reload()
+  await expect(signIn(page)).toBeVisible()
+  await expect(account(page)).toBeHidden()
+})
+
 test('première connexion : refuser n’enregistre rien et efface le compte', async ({ page }) => {
   const { writes } = await fakeServer(page)
   await signInWithGoogle(page)

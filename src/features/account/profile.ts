@@ -87,3 +87,11 @@ export async function refuseConsent() {
   )
   await signOut()
 }
+
+/** Supprime le compte et toutes ses traces, puis déconnecte cet appareil. */
+export async function deleteAccount() {
+  await withMaxWait((signal) =>
+    getSupabase().rpc('delete_my_account').abortSignal(signal).throwOnError(),
+  )
+  await signOut()
+}
