@@ -5,6 +5,7 @@ import { RetryMessage } from '../../components/RetryMessage'
 import { isInAppBrowser } from '../../lib/inAppBrowser'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { GoogleLogo } from './GoogleLogo'
+import { MyDataSection } from './MyDataSection'
 import { ProfileSection } from './ProfileSection'
 import { ACCOUNT_KEY, isBackFromGoogle, useAccount } from './useAccount'
 
@@ -63,10 +64,11 @@ export function AccountSection() {
               forgetAccount()
             }}
           />
+          <MyDataSection />
           <button
             type="button"
             onClick={() => signOut.mutate()}
-            className="mt-4 rounded-lg border-2 border-night px-5 py-3 font-semibold text-night"
+            className="mt-8 rounded-lg border-2 border-night px-5 py-3 font-semibold text-night"
           >
             Se déconnecter
           </button>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fakeServer, SESSION_KEY, signIn, signInWithGoogle } from './fakeServer'
+import { readFile } from 'node:fs/promises'
+import { answerFunction, fakeServer, SESSION_KEY, signIn, signInWithGoogle } from './fakeServer'
 
 const account = (page: Page) => page.getByText('Connecté avec exemple@exemple.test.')
 
@@ -60,6 +61,30 @@ test('première connexion : donner son accord, le garder, puis le retirer', asyn
   await page.reload()
   await expect(accept).toBeVisible()
   await expect(page.getByLabel('J’accepte que ces informations')).not.toBeChecked()
+})
+
+test('télécharger ses données, avec un accord puis après son retrait', async ({ page }) => {
+  const { rows } = await fakeServer(page)
+  rows.profiles = [{ display_name: 'Exemple' }]
+  rows.consents = [{ id: 1 }]
+  const data = { prénom: 'Exemple', 'repas à préparer': [] }
+  await answerFunction(page, 'export_my_data', data)
+  await signInWithGoogle(page)
+
+  const download = async () => {
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Télécharger mes données' }).click()
+    const file = await downloading
+    expect(file.suggestedFilename()).toBe('mes-donnees-ramadan-en-famille.txt')
+    return JSON.parse((await readFile(await file.path(), 'utf8')).replace('\uFEFF', '')) as unknown
+  }
+  expect(await download()).toEqual(data)
+  await expect(page.getByText('Le fichier est téléchargé.')).toBeInViewport()
+
+  await page.getByText('Retirer l’accord').first().click()
+  await page.getByRole('button', { name: 'Retirer l’accord' }).click()
+  await expect(page.getByText('L’accord est retiré.')).toBeInViewport()
+  expect(await download()).toEqual(data)
 })
 
 test('première connexion : refuser n’enregistre rien et efface le compte', async ({ page }) => {
