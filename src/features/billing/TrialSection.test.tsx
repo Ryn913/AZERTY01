@@ -99,6 +99,16 @@ test('coupure : permet de réessayer, et relit les données', async () => {
   await screen.findByText('L’essai a commencé.')
 })
 
+test('sans réseau : le dit sans attendre la relecture', async () => {
+  base[START] = () => {
+    base[READ] = () => new Promise(() => undefined)
+    return failure()
+  }
+  open()
+  fireEvent.click(await startButton())
+  await screen.findByText(/Le début de l’essai n’est pas confirmé/)
+})
+
 test('coupure après le début de l’essai : il apparaît quand même', async () => {
   base[START] = () => {
     base[READ] = trialEndsOn(inDays(7))

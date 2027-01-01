@@ -131,6 +131,39 @@ test('coupure avant la base : le nom reste écrit, et on peut réessayer', async
   await screen.findByText('Le groupe est créé.')
 })
 
+/** Hors ligne, relire la base prend plusieurs secondes. */
+const noAnswer = () => new Promise(() => undefined)
+
+test('sans réseau : le dit sans attendre la relecture, pour créer, quitter et inviter', async () => {
+  const stopAfter = (request: string) => {
+    base[request] = () => {
+      base[READ] = noAnswer
+      base[READ_LINKS] = noAnswer
+      return cutOff()
+    }
+  }
+  stopAfter(CREATE)
+  open()
+  await create('Famille Exemple')
+  await screen.findByText(/La création du groupe n’est pas confirmée/)
+
+  cleanup()
+  base[READ] = () => [family(2)]
+  stopAfter(LEAVE)
+  open(person(2))
+  await screen.findByRole('heading', { name: 'Famille Exemple' })
+  press('Quitter le groupe')
+  await screen.findByText(/Le changement n’est pas confirmé/)
+
+  cleanup()
+  base[READ] = () => [family(2)]
+  base[READ_LINKS] = () => []
+  stopAfter(CREATE_LINK)
+  open()
+  fireEvent.click(await inviteButton())
+  await screen.findByText(/Le lien n’a pas pu être créé/)
+})
+
 test('coupure après la création : le groupe créé apparaît', async () => {
   base[CREATE] = () => {
     base[READ] = () => [family(1)]

@@ -226,6 +226,17 @@ test('sans connexion, garde ce qui est écrit, puis crée un seul objectif', asy
   expect(goals.map(({ title }) => title)).toEqual(['Livre exemple'])
 })
 
+test('sans réseau : le dit sans attendre la relecture', async () => {
+  open()
+  await screen.findByRole('button', { name: 'Créer l’objectif' })
+  answer.mockImplementation((method) => {
+    if (method === 'GET') return new Promise(() => undefined)
+    throw new TypeError('Failed to fetch')
+  })
+  await press('Créer l’objectif')
+  await screen.findByText(/L’enregistrement n’est pas confirmé/)
+})
+
 test('noter la part du jour en un geste', async () => {
   goals = [goal()]
   open()

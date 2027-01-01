@@ -16,7 +16,8 @@ type InviteSectionProps = {
 export function InviteSection({ userId, family, isFull }: InviteSectionProps) {
   const queryClient = useQueryClient()
   const queryKey = [PERSONAL_DATA, userId, 'invitations']
-  const refreshAll = () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] })
+  // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message d'erreur tarderait.
+  const refreshAll = () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] })
 
   const { data: sent = [], isError } = useQuery({
     queryKey,

@@ -33,6 +33,7 @@ export function useGoalChange(userId: string) {
       queryClient.setQueryData(queryKey, goals)
     },
     // Le changement est peut-être fait quand même, ou l'accord a été retiré sur un autre appareil.
-    onError: () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
+    // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message tarderait.
+    onError: () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
   })
 }
