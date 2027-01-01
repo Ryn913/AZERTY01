@@ -1,9 +1,10 @@
 import { Fragment, useMemo } from 'react'
+import { formatDay } from '../../lib/formatDay'
 import { CalendarButton } from './CalendarButton'
 import type { City } from './city'
 import { SHOWN_TIMES, type ShownTime } from './nextTime'
 import { addDays, formatTime, getDayTimes } from './prayerTimes'
-import { formatDay, getRamadanDays, RAMADAN_START } from './ramadan'
+import { getRamadanDays, RAMADAN_START } from './ramadan'
 import type { Settings } from './settings'
 import { useToday } from './useNow'
 
