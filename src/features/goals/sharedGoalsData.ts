@@ -16,6 +16,7 @@ const sharedGoalsSchema = z.array(
     target: z.number(),
     start_date: z.iso.date(),
     end_date: z.iso.date(),
+    is_active: z.boolean(),
     goal_parts: z.array(
       z.object({
         part_number: z.number(),
@@ -33,7 +34,7 @@ export function readSharedGoals(familyId: string): Promise<SharedGoal[]> {
     const { data } = await getSupabase()
       .from('goals')
       .select(
-        'id, type, title, target, start_date, end_date, goal_parts(part_number, assigned_to, completed_at)',
+        'id, type, title, target, start_date, end_date, is_active, goal_parts(part_number, assigned_to, completed_at)',
       )
       .eq('family_id', familyId)
       .order('created_at')
@@ -67,6 +68,13 @@ export async function deleteSharedGoal(id: string) {
     getSupabase().from('goals').delete().eq('id', id).select('id').abortSignal(signal).throwOnError(),
   )
   checkTouched(data)
+}
+
+/** Choisit l'objectif qui reste modifiable sans Premium. Les autres se lisent seulement. */
+export async function chooseActiveGoal(id: string) {
+  await withMaxWait((signal) =>
+    getSupabase().rpc('set_active_goal', { goal_id: id }).abortSignal(signal).throwOnError(),
+  )
 }
 
 /** Prend, coche ou rend une seule part. La base refuse de donner une part à deux personnes. */

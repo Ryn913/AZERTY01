@@ -127,10 +127,11 @@ Supabase (région UE)
 - L'écran « Aujourd'hui » montre la part du jour de chaque objectif en cours, avec un bouton pour la noter en un geste. Il y mène aussi, car la barre du bas n'a pas la place pour un cinquième écran.
 - L'avancée notée est le total lu dans la journée : la noter deux fois ne compte pas double, et on peut la corriger le jour même.
 - Un objectif est terminé quand tout est lu. Après la date de fin, on peut le prolonger.
-- **Écran « Objectif commun »** (`/objectif-commun`, ouvert depuis « Ma famille ») : gratuit, il demande seulement un groupe. Une lecture commune se compte en juz, 30 au plus : une part est un juz.
+- **Écran « Objectif commun »** (`/objectif-commun`, ouvert depuis « Ma famille ») : il demande seulement un groupe. Un objectif est gratuit, le Premium et l'essai en permettent plusieurs. Une lecture commune se compte en juz, 30 au plus : une part est un juz.
 - Il s'ouvre sur « Mes parts » si j'en ai, sinon sur toutes. Chaque part montre qui l'a prise et si elle est lue. Seul le total du groupe est affiché, jamais celui d'une personne.
 - Il se relit toutes les 30 secondes. Si deux personnes prennent la même part, la base garde la première, et l'autre est prévenue.
 - Une part lue ne se rend pas : il faut d'abord la décocher.
+- **Après l'essai :** un seul objectif commun reste modifiable, au départ le plus ancien. Le propriétaire peut en choisir un autre, et changer d'avis. Les autres se lisent seulement, avec leurs parts. Si le Premium revient, tous redeviennent modifiables.
 - Une part libre n'a pas de ligne en base. La prendre crée la ligne, la rendre l'efface.
 - Seul le propriétaire du groupe crée, modifie et supprime les objectifs communs. Les membres prennent des parts et notent leur avancée.
 - Le recalcul du plan est une fonction pure, testée sans base de données.
@@ -229,7 +230,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `remove_member(family_id, user_id)` | Propriétaire seulement : retire un membre et annule les liens |
 | `transfer_family(family_id, new_owner_id)` | Propriétaire seulement : donne le groupe à un autre membre |
 | `delete_family(family_id)` | Propriétaire seulement : supprime le groupe et tout ce qu'il contient |
-| `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
+| `set_active_goal(goal_id)` | Propriétaire seulement : choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
 | `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
 | `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |

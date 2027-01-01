@@ -14,6 +14,8 @@ export type SharedGoal = {
   target: number
   start_date: string
   end_date: string
+  /** Celui qui reste modifiable sans Premium. Un seul par groupe. */
+  is_active: boolean
   goal_parts: Part[]
 }
 

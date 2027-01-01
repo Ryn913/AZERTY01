@@ -14,6 +14,7 @@ const goal = (id: string, ...goal_parts: Part[]): SharedGoal => ({
   target: 30,
   start_date: '2027-02-08',
   end_date: '2027-03-09',
+  is_active: true,
   goal_parts,
 })
 

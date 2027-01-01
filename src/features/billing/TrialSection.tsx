@@ -73,8 +73,8 @@ export function TrialSection({ userId, familyId, isOwner }: TrialSectionProps) {
         ) : (
           <>
             <p className="mt-1">
-              Pendant 7 jours, tout le groupe peut remplir le planning de l’iftar et la liste de courses. Le Premium aura aussi
-              plusieurs objectifs communs&nbsp;: cet écran est encore en préparation.
+              Pendant 7 jours, tout le groupe peut remplir le planning de l’iftar et la liste de courses, et
+              avoir plusieurs objectifs communs.
             </p>
             <p className="mt-2">
               Sans carte bancaire. Rien n’est prélevé ni effacé à la fin. L’essai se fait une seule fois.

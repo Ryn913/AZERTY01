@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// L'objectif commun est gratuit : il faut un groupe, mais pas le Premium. La base est remplacée.
+// Un objectif commun est gratuit : il faut un groupe, mais pas le Premium. La base est remplacée.
 
 const USER_ID = 'exemple-1'
 const session = vi.hoisted(() => ({ readAccount: vi.fn<() => Promise<unknown>>() }))
@@ -54,8 +54,22 @@ test('sans Premium, le propriétaire peut créer l’objectif de son groupe', as
   open('/objectif-commun')
   await screen.findByRole('button', { name: 'Créer l’objectif' })
   expect(goals.readSharedGoals).toHaveBeenCalledWith('groupe')
-  expect(premium.readPremium).not.toHaveBeenCalled()
   expect(screen.queryByText(/Premium/)).toBeNull()
+})
+
+test('plusieurs objectifs seulement pendant l’essai', async () => {
+  family.readFamily.mockResolvedValue(group)
+  const goal = { id: 'a', type: 'juz', title: 'Exemple', target: 30, start_date: '2027-02-08', end_date: '2027-03-09' }
+  goals.readSharedGoals.mockResolvedValue([{ ...goal, is_active: true, goal_parts: [] }])
+  premium.readPremium.mockResolvedValue({ status: 'TRIAL', endsAt: new Date('2027-02-15T12:00:00Z') })
+  open('/objectif-commun')
+  await screen.findByRole('button', { name: 'Ajouter un objectif commun' })
+
+  cleanup()
+  premium.readPremium.mockResolvedValue({ status: 'TRIAL_ENDED', endsAt: new Date('2026-12-01T12:00:00Z') })
+  open('/objectif-commun')
+  await screen.findByRole('heading', { name: 'Exemple' })
+  expect(screen.queryByRole('button', { name: 'Ajouter un objectif commun' })).toBeNull()
 })
 
 test('« Ma famille » mène à l’objectif commun', async () => {
