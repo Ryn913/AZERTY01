@@ -10,16 +10,19 @@ const cors = {
   'access-control-allow-methods': '*',
 }
 
-const session = {
+const openSession = (userId: string) => ({
   access_token: 'exemple-acces',
   refresh_token: 'exemple-suite',
   token_type: 'bearer',
   expires_in: 3600,
-  user: { id: USER_ID, email: 'exemple@exemple.test' },
-}
+  user: { id: userId, email: 'exemple@exemple.test' },
+})
 
-/** Fausse base et fausse page de Google. Note les demandes de connexion et les changements reçus par la base. */
-export async function fakeServer(page: Page) {
+/**
+ * Fausse base et fausse page de Google. Note les demandes de connexion et les changements reçus par la base.
+ * `userId` est la personne qui se connecte.
+ */
+export async function fakeServer(page: Page, userId = USER_ID) {
   const calls: { path: string; body: unknown }[] = []
   const writes: string[] = []
   const rows: Record<string, unknown[]> = { profiles: [], consents: [] }
@@ -38,7 +41,7 @@ export async function fakeServer(page: Page) {
     }
     if (url.pathname.startsWith('/auth/')) {
       calls.push({ path: url.pathname + url.search, body: route.request().postDataJSON() })
-      return route.fulfill({ json: session, headers: cors })
+      return route.fulfill({ json: openSession(userId), headers: cors })
     }
     const table = url.pathname.split('/').pop() ?? ''
     const method = route.request().method()

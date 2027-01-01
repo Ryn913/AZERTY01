@@ -28,6 +28,9 @@ export function ManageSection({ isOwner, others, pending, failed, onChange }: Ma
             Le groupe et ce qu’il contient ne seront plus visibles avec ce compte. Pour revenir, il faudra un
             lien d’invitation.
           </p>
+          <p className="mt-3">
+            Dans l’objectif commun, les parts déjà lues restent, sans nom. Les autres redeviennent libres.
+          </p>
         </Confirm>
       </section>
     )

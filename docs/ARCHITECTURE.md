@@ -127,6 +127,10 @@ Supabase (région UE)
 - L'écran « Aujourd'hui » montre la part du jour de chaque objectif en cours, avec un bouton pour la noter en un geste. Il y mène aussi, car la barre du bas n'a pas la place pour un cinquième écran.
 - L'avancée notée est le total lu dans la journée : la noter deux fois ne compte pas double, et on peut la corriger le jour même.
 - Un objectif est terminé quand tout est lu. Après la date de fin, on peut le prolonger.
+- **Écran « Objectif commun »** (`/objectif-commun`, ouvert depuis « Ma famille ») : gratuit, il demande seulement un groupe. Une lecture commune se compte en juz, 30 au plus : une part est un juz.
+- Il s'ouvre sur « Mes parts » si j'en ai, sinon sur toutes. Chaque part montre qui l'a prise et si elle est lue. Seul le total du groupe est affiché, jamais celui d'une personne.
+- Il se relit toutes les 30 secondes. Si deux personnes prennent la même part, la base garde la première, et l'autre est prévenue.
+- Une part lue ne se rend pas : il faut d'abord la décocher.
 - Une part libre n'a pas de ligne en base. La prendre crée la ligne, la rendre l'efface.
 - Seul le propriétaire du groupe crée, modifie et supprime les objectifs communs. Les membres prennent des parts et notent leur avancée.
 - Le recalcul du plan est une fonction pure, testée sans base de données.
