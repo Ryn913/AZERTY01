@@ -1,34 +1,29 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { answer, failure } from '../../lib/fakeSupabase'
 import { createQueryClient } from '../../lib/queryClient'
 import { FamilySection } from './FamilySection'
 
-// Le vrai client Supabase, avec de fausses réponses : les demandes envoyées sont donc les vraies.
-const answer = vi.hoisted(() => vi.fn<(request: string, body: unknown) => unknown>())
-vi.mock('../../lib/supabase', async () => {
-  const { createClient } = await import('@supabase/supabase-js')
-  const client = createClient('https://base-fictive.invalid', 'exemple', {
-    global: {
-      fetch: async (input, init) => {
-        const { pathname, search } = new URL(input as string)
-        const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
-        const result = await answer(`${init?.method} ${pathname}${decodeURIComponent(search)}`, body)
-        return result instanceof Response ? result : Response.json(result ?? null)
-      },
-    },
-  })
-  return { getSupabase: () => client }
-})
+vi.mock('../../lib/supabase', () => import('../../lib/fakeSupabase'))
 
 const person = (n: number) => `00000000-0000-0000-0000-00000000000${n}`
 const READ =
-  'GET /rest/v1/families?select=name,owner_id,family_members!family_id(user_id,profiles(display_name))' +
+  'GET /rest/v1/families?select=id,name,owner_id,family_members!family_id(user_id,profiles(display_name))' +
   '&family_members.order=joined_at.asc'
 const CREATE = 'POST /rest/v1/rpc/create_family'
+const READ_LINKS =
+  'GET /rest/v1/invitations?select=id,expires_at&revoked_at=is.null&expires_at=gt.*&order=expires_at.desc'
+const CREATE_LINK = 'POST /rest/v1/rpc/create_invitation'
+const REVOKE_LINK = 'POST /rest/v1/rpc/revoke_invitation'
+
+const FAMILY_ID = 'ffffffff-0000-0000-0000-000000000000'
+const TOKEN = 'a1'.repeat(16)
+const LINK = `${window.location.origin}/rejoindre#${TOKEN}`
 
 /** Un groupe fictif, dont la personne 1 est propriétaire. */
 const family = (size: number, name = 'Famille Exemple') => ({
+  id: FAMILY_ID,
   name,
   owner_id: person(1),
   family_members: Array.from({ length: size }, (_, i) => ({
@@ -36,8 +31,6 @@ const family = (size: number, name = 'Famille Exemple') => ({
     profiles: { display_name: `Exemple ${i + 1}` },
   })),
 })
-const failure = (code = 'XX000', status = 500) =>
-  Response.json({ code, message: 'Exemple de panne', details: null, hint: null }, { status })
 const cutOff = () => {
   throw new TypeError('Failed to fetch')
 }
@@ -46,13 +39,15 @@ const cutOff = () => {
 let base: Record<string, () => unknown>
 
 beforeEach(() => {
-  base = { [READ]: () => [] }
-  answer.mockImplementation((request) => base[request]?.())
+  base = { [READ]: () => [], [READ_LINKS]: () => [] }
+  answer.mockImplementation((request) => base[request.replace(/gt\.[^&]+/, 'gt.*')]?.())
 })
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  Reflect.deleteProperty(navigator, 'share')
+  Reflect.deleteProperty(navigator, 'clipboard')
 })
 
 function open(userId = person(1)) {
@@ -208,4 +203,101 @@ test('si la mise à jour échoue, garde la liste et le dit', async () => {
   await queryClient.invalidateQueries()
   await screen.findByText(/Cette liste n’a pas pu être mise à jour/)
   expect(members()).toHaveLength(2)
+})
+
+const sentLink = (n: number) => ({ id: `lien-${n}`, expires_at: `2027-02-0${n}T12:00:00+00:00` })
+const requests = (name: string) => answer.mock.calls.filter(([request]) => request === name)
+const inviteButton = () => screen.findByRole('button', { name: 'Inviter un proche' })
+
+test('inviter : crée un lien et ouvre tout de suite le menu de partage', async () => {
+  const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+  base[READ] = () => [family(2)]
+  base[CREATE_LINK] = () => TOKEN
+  open()
+  const button = await inviteButton()
+  fireEvent.click(button)
+  fireEvent.click(button)
+
+  const message = await screen.findByText('Le lien est prêt.')
+  expect(document.activeElement).toBe(message)
+  expect(requests(CREATE_LINK)).toEqual([[CREATE_LINK, { family_id: FAMILY_ID }]])
+  const shared = { text: 'Invitation au groupe « Famille Exemple » sur Ramadan en famille :', url: LINK }
+  expect(share.mock.calls).toEqual([[shared]])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Partager le lien' }))
+  expect(share.mock.calls).toEqual([[shared], [shared]])
+  expect(requests(CREATE_LINK)).toHaveLength(1)
+})
+
+test('sans menu de partage, le lien se copie', async () => {
+  const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  base[READ] = () => [family(1)]
+  base[CREATE_LINK] = () => TOKEN
+  open()
+  fireEvent.click(await inviteButton())
+  fireEvent.click(await screen.findByRole('button', { name: 'Copier le lien' }))
+
+  await screen.findByText(/^Lien copié\./)
+  expect(writeText).toHaveBeenCalledWith(LINK)
+  expect(screen.queryByRole('button', { name: 'Partager le lien' })).toBeNull()
+})
+
+test('si le lien n’est pas créé, le dit et permet de réessayer', async () => {
+  base[READ] = () => [family(1)]
+  base[CREATE_LINK] = cutOff
+  open()
+  fireEvent.click(await inviteButton())
+  await screen.findByText(/Le lien n’a pas pu être créé/)
+
+  base[CREATE_LINK] = () => TOKEN
+  fireEvent.click(await inviteButton())
+  await screen.findByText('Le lien est prêt.')
+})
+
+test('annuler tous les liens envoyés', async () => {
+  base[READ] = () => [family(2)]
+  base[READ_LINKS] = () => [sentLink(9), sentLink(8)]
+  base[REVOKE_LINK] = () => null
+  open()
+  fireEvent.click(await screen.findByText('Annuler les liens envoyés'))
+  screen.getByText(/2 liens marchent encore, le dernier jusqu’au 9 février/)
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler les liens' }))
+
+  const message = await screen.findByText('Les liens envoyés sont annulés.')
+  expect(document.activeElement).toBe(message)
+  expect(requests(REVOKE_LINK).map(([, body]) => body)).toEqual([
+    { invitation_id: 'lien-9' },
+    { invitation_id: 'lien-8' },
+  ])
+  expect(screen.queryByText('Annuler les liens envoyés')).toBeNull()
+  expect(members()).toHaveLength(2)
+})
+
+test('si l’annulation échoue, le dit et garde le bouton', async () => {
+  base[READ] = () => [family(2)]
+  base[READ_LINKS] = () => [sentLink(8)]
+  base[REVOKE_LINK] = failure
+  open()
+  fireEvent.click(await screen.findByText('Annuler les liens envoyés'))
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler les liens' }))
+
+  await screen.findByText(/L’annulation n’est pas confirmée/)
+  screen.getByText(/Un lien marche encore, jusqu’au 8 février/)
+})
+
+test('groupe complet : pas de nouveau lien', async () => {
+  base[READ] = () => [family(6)]
+  open()
+  await screen.findByText('Il n’y a plus de place dans le groupe.')
+  expect(screen.queryByRole('button', { name: 'Inviter un proche' })).toBeNull()
+})
+
+test('un simple membre n’invite pas : il sait à qui demander', async () => {
+  base[READ] = () => [family(3)]
+  open(person(2))
+  await screen.findByText('Pour inviter un proche, demander à Exemple 1.')
+  expect(screen.queryByRole('button', { name: 'Inviter un proche' })).toBeNull()
+  expect(answer.mock.calls.some(([request]) => request.includes('invitations'))).toBe(false)
 })

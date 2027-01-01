@@ -1,25 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { answer, failure } from '../../lib/fakeSupabase'
 import { createQueryClient } from '../../lib/queryClient'
 import { ProfileSection } from './ProfileSection'
 
-// Le vrai client Supabase, avec de fausses réponses : les demandes envoyées sont donc les vraies.
-const answer = vi.hoisted(() => vi.fn<(request: string, body: unknown) => unknown>())
-vi.mock('../../lib/supabase', async () => {
-  const { createClient } = await import('@supabase/supabase-js')
-  const client = createClient('https://base-fictive.invalid', 'exemple', {
-    global: {
-      fetch: async (input, init) => {
-        const { pathname, search } = new URL(input as string)
-        const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
-        const result = await answer(`${init?.method} ${pathname}${decodeURIComponent(search)}`, body)
-        return result instanceof Response ? result : Response.json(result ?? null)
-      },
-    },
-  })
-  return { getSupabase: () => client }
-})
+vi.mock('../../lib/supabase', () => import('../../lib/fakeSupabase'))
 
 const USER_ID = '00000000-0000-0000-0000-000000000001'
 const READ_PROFILE = `GET /rest/v1/profiles?select=display_name&id=eq.${USER_ID}`
@@ -29,9 +15,6 @@ const SAVE_CONSENT = 'POST /rest/v1/consents'
 const SAVE_PROFILE = 'POST /rest/v1/profiles?on_conflict=id'
 const WITHDRAW = 'PATCH /rest/v1/consents?type=eq.account&withdrawn_at=is.null'
 const ERASE = 'POST /rest/v1/rpc/cancel_sign_up'
-
-const failure = (code = 'XX000', status = 500) =>
-  Response.json({ code, message: 'Exemple de panne', details: null, hint: null }, { status })
 
 /** Ce que la base répond. Une fonction peut simuler une panne. */
 let base: Record<string, () => unknown>

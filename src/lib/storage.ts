@@ -10,6 +10,14 @@ export function loadStored<T>(key: string, schema: z.ZodType<T>): T | null {
   }
 }
 
+export function removeStored(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Stockage bloqué : il n'y a donc rien à effacer.
+  }
+}
+
 /** Donne `false` si l'appareil refuse l'enregistrement (stockage bloqué ou plein). */
 export function saveStored(key: string, value: unknown): boolean {
   try {

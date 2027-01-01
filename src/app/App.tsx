@@ -6,6 +6,7 @@ import { Layout } from './Layout'
 import { FamilyPage } from './pages/FamilyPage'
 import { GoalsPage } from './pages/GoalsPage'
 import { InstallPage } from './pages/InstallPage'
+import { JoinPage } from './pages/JoinPage'
 import { MonthPage } from './pages/MonthPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -24,6 +25,7 @@ export function App() {
           <Route path="objectifs" element={<GoalsPage />} />
           <Route path="reglages" element={<SettingsPage />} />
           <Route path="installer" element={<InstallPage />} />
+          <Route path="rejoindre" element={<JoinPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
