@@ -1,21 +1,14 @@
-import { useState } from 'react'
 import { DailyContentCard } from '../features/daily-content/DailyContentCard'
-import { loadCity } from '../features/prayer-times/cityStorage'
-import { addDays } from '../features/prayer-times/prayerTimes'
-import { formatDay, getDayNumber, RAMADAN_DAYS, RAMADAN_START } from '../features/prayer-times/ramadan'
-import { loadSettings } from '../features/prayer-times/settings'
-import { useToday } from '../features/prayer-times/useNow'
+import { getDayNumber, RAMADAN_DAYS } from '../features/prayer-times/ramadan'
 import { CardMaker } from '../features/share-cards/CardMaker'
+import { formatDay } from '../lib/formatDay'
 import { ServerStatus } from './ServerStatus'
+import { useRamadan } from './useRamadan'
 
 /** Choisit la fiche du jour, selon la date de début réglée sur l'appareil. */
 export function TodayContent() {
-  // Sans ville choisie, le jour est celui de l'appareil.
-  const [timeZone] = useState(
-    () => loadCity()?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-  )
-  const [start] = useState(() => addDays(RAMADAN_START, loadSettings().startShift))
-  const day = getDayNumber(useToday(timeZone), start)
+  const { today, start } = useRamadan()
+  const day = getDayNumber(today, start)
   const isRamadan = day >= 1 && day <= RAMADAN_DAYS
 
   return (
