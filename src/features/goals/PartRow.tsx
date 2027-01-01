@@ -13,12 +13,14 @@ type PartRowProps = {
   familyId: string
   goal: SharedGoal
   number: number
+  canEdit: boolean
   readerName: (userId: string | null) => string | undefined
   onGivenBack: () => void
 }
 
 /** Une part : libre, à moi ou à un proche. */
-export function PartRow({ userId, familyId, goal, number, readerName, onGivenBack }: PartRowProps) {
+export function PartRow(props: PartRowProps) {
+  const { userId, familyId, goal, number, canEdit, readerName, onGivenBack } = props
   const change = usePartChange(userId, familyId, ({ type }) => {
     if (type === 'giveBack') onGivenBack()
   })
@@ -35,7 +37,7 @@ export function PartRow({ userId, familyId, goal, number, readerName, onGivenBac
   return (
     <li>
       <div className="flex flex-wrap items-start gap-x-4">
-        {isMine ? (
+        {isMine && canEdit ? (
           <label className="flex min-w-0 flex-[1_1_10rem] items-start gap-3 py-4">
             <input
               // Après « Prendre », le bouton n'existe plus : le focus va à la case.
@@ -47,7 +49,7 @@ export function PartRow({ userId, familyId, goal, number, readerName, onGivenBac
             />
             <span>
               <span className="font-semibold text-night">{name}</span>{' '}
-              <span className="block">{isRead ? 'Lu par moi' : 'À moi, pas encore lu'}</span>
+              <span className="block">{describeMine(isRead)}</span>
             </span>
           </label>
         ) : (
@@ -57,11 +59,11 @@ export function PartRow({ userId, familyId, goal, number, readerName, onGivenBac
             </span>
             <p>
               <span className="font-semibold text-night">{name}</span>{' '}
-              <span className="block">{describe(part, readerName)}</span>
+              <span className="block">{isMine ? describeMine(isRead) : describe(part, readerName)}</span>
             </p>
           </div>
         )}
-        {!part && (
+        {!part && canEdit && (
           <button
             ref={change.isSuccess && last?.type === 'giveBack' ? quietFocus : undefined}
             type="button"
@@ -71,7 +73,7 @@ export function PartRow({ userId, familyId, goal, number, readerName, onGivenBac
             {request ? 'Un instant…' : 'Prendre'} <span className="sr-only">{name}</span>
           </button>
         )}
-        {isMine && !isRead && (
+        {isMine && !isRead && canEdit && (
           <button type="button" onClick={() => send({ ...key, type: 'giveBack' })} className={linkStyle}>
             Rendre <span className="sr-only">{name}</span>
           </button>
@@ -101,6 +103,8 @@ export function PartRow({ userId, familyId, goal, number, readerName, onGivenBac
     }
   }
 }
+
+const describeMine = (isRead: boolean) => (isRead ? 'Lu par moi' : 'À moi, pas encore lu')
 
 function describe(part: SharedGoal['goal_parts'][number] | undefined, readerName: PartRowProps['readerName']) {
   if (!part) return 'Libre'

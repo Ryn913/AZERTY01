@@ -13,6 +13,7 @@ const RELATIVE = '00000000-0000-0000-0000-000000000002'
 const FAMILY_ID = 'ffffffff-0000-0000-0000-000000000000'
 const PARTS = '/rest/v1/goal_parts'
 const GOALS = '/rest/v1/goals'
+const CHOOSE = '/rest/v1/rpc/set_active_goal'
 const RAMADAN = { start: '2027-02-08', end: '2027-03-09' }
 const TODAY = '2027-02-10'
 
@@ -28,20 +29,29 @@ const goal = (goal_parts: Part[] = [], changes: Partial<SharedGoal> = {}): Share
   target: 5,
   start_date: RAMADAN.start,
   end_date: RAMADAN.end,
+  is_active: true,
   goal_parts,
   ...changes,
 })
 
 /** Ce que contient la fausse base. */
 let goals: SharedGoal[]
+/** Comme dans la vraie base : sans Premium, seul l'objectif actif change. */
+let isPremium: boolean
 /** Remplace la réponse à un changement, par exemple par une panne ou une attente. */
 let onWrite: ((request: string) => unknown) | undefined
 
 /** Comme la vraie base : une part n'a qu'une personne, et chacun ne change que les siennes. */
 function write(request: string, body: unknown) {
   const [method, url = ''] = request.split(' ')
+  if (url.startsWith(CHOOSE)) {
+    const { goal_id } = body as { goal_id: string }
+    for (const known of goals) known.is_active = known.id === goal_id
+    return null
+  }
   if (url.startsWith(PARTS)) {
-    const parts = goals[0]!.goal_parts
+    const goalId = method === 'POST' ? (body as { goal_id: string }).goal_id : /goal_id=eq\.([^&]+)/.exec(url)?.[1]
+    const parts = goals.find((known) => known.id === goalId)!.goal_parts
     if (method === 'POST') {
       const { part_number } = body as Part
       if (parts.some((known) => known.part_number === part_number)) return failure('23505', 409)
@@ -58,7 +68,9 @@ function write(request: string, body: unknown) {
   if (method === 'POST') {
     const { id, type, title, target, start_date, end_date } = body as SharedGoal
     if (goals.some((known) => known.id === id)) return failure('23505', 409)
-    goals.push({ id, type, title, target, start_date, end_date, goal_parts: [] })
+    const is_active = !goals.some((known) => known.is_active)
+    if (!is_active && !isPremium) return failure('42501', 403)
+    goals.push({ id, type, title, target, start_date, end_date, is_active, goal_parts: [] })
     return null
   }
   const target = goals.find((known) => url.includes(`id=eq.${known.id}`))
@@ -70,6 +82,7 @@ function write(request: string, body: unknown) {
 
 beforeEach(() => {
   goals = [goal([part(1, RELATIVE, true), part(2, RELATIVE), part(3, ME)])]
+  isPremium = false
   onWrite = undefined
   answer.mockImplementation(async (request, body) => {
     if (request.startsWith('GET')) {
@@ -99,6 +112,7 @@ function open({ isOwner = false, today = TODAY } = {}) {
         familyId={FAMILY_ID}
         members={members}
         isOwner={isOwner}
+        isPremium={isPremium}
         today={today}
         ramadan={RAMADAN}
       />
@@ -307,6 +321,103 @@ test('seul le propriétaire modifie ou supprime l’objectif', async () => {
   await screen.findByText('L’objectif est supprimé.')
   expect(goals).toEqual([])
   await screen.findByRole('button', { name: 'Créer l’objectif' })
+})
+
+/** Après un essai : le deuxième objectif est encore là. */
+const twoGoals = () => [
+  goal([part(1, RELATIVE, true)]),
+  goal([part(2, ME)], { id: 'deuxieme', title: 'Autre exemple', is_active: false }),
+]
+const section = (name: string) => within(screen.getByRole('region', { name }))
+
+test('avec le Premium, le propriétaire ajoute un deuxième objectif, à nommer', async () => {
+  isPremium = true
+  open({ isOwner: true })
+  await press('Ajouter un objectif commun')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Nouvel objectif commun' }))
+  const name = screen.getAllByLabelText<HTMLInputElement>('Nom de l’objectif').at(-1)!
+  expect(name.value).toBe('')
+  fireEvent.change(name, { target: { value: 'Autre exemple' } })
+  await press('Créer l’objectif')
+
+  await screen.findByText('L’objectif est créé.')
+  expect(goals.map(({ title }) => title)).toEqual(['Lecture exemple', 'Autre exemple'])
+  // Les deux s'utilisent, chacun avec ses parts.
+  fireEvent.click(section('Autre exemple').getByRole('button', { name: 'Prendre Juz 1' }))
+  await section('Autre exemple').findByRole('checkbox', { name: /Juz 1/ })
+  expect(goals.map(({ goal_parts }) => goal_parts.length)).toEqual([3, 1])
+  screen.getByRole('button', { name: 'Ajouter un objectif commun' })
+})
+
+test('sans Premium, un seul objectif : rien pour en ajouter un autre', async () => {
+  open({ isOwner: true })
+  await box(/Juz 3/)
+  expect(screen.queryByRole('button', { name: 'Ajouter un objectif commun' })).toBeNull()
+
+  cleanup()
+  isPremium = true
+  open()
+  await box(/Juz 3/)
+  expect(screen.queryByRole('button', { name: 'Ajouter un objectif commun' })).toBeNull()
+})
+
+test('après l’essai, le propriétaire choisit l’objectif modifiable', async () => {
+  goals = twoGoals()
+  open({ isOwner: true })
+  await screen.findByText('Lecture seule.')
+  const other = section('Autre exemple')
+  // Tout reste lisible, mais rien ne se change.
+  expect(other.getByRole('listitem').textContent).toMatch(/Juz 2 À moi, pas encore lu/)
+  expect(other.queryByRole('checkbox')).toBeNull()
+  expect(other.queryByText('Modifier ou supprimer')).toBeNull()
+  section('Lecture exemple').getByText('Modifier ou supprimer')
+
+  fireEvent.click(other.getByRole('button', { name: 'Garder celui-ci modifiable' }))
+  const notice = await screen.findByText(/Autre exemple.*est maintenant l’objectif modifiable/)
+  expect(document.activeElement).toBe(notice)
+  section('Autre exemple').getByRole('checkbox', { name: /Juz 2/ })
+  section('Lecture exemple').getByText('Lecture seule.')
+  expect(goals.map(({ goal_parts }) => goal_parts.length)).toEqual([1, 1])
+})
+
+test('après l’essai, un membre sait qui peut choisir', async () => {
+  goals = twoGoals()
+  open()
+  await screen.findByText('Proche peut choisir cet objectif à la place de l’autre.')
+  expect(screen.queryByRole('button', { name: 'Garder celui-ci modifiable' })).toBeNull()
+})
+
+test('mauvais réseau pendant le choix : rien ne change, et on peut réessayer', async () => {
+  goals = twoGoals()
+  open({ isOwner: true })
+  onWrite = () => failure()
+  await press('Garder celui-ci modifiable')
+  await screen.findByText(/Le choix n’est pas confirmé/)
+  section('Autre exemple').getByText('Lecture seule.')
+
+  onWrite = undefined
+  await press('Garder celui-ci modifiable')
+  await screen.findByText(/est maintenant l’objectif modifiable/)
+})
+
+test('le retour du Premium rend tous les objectifs modifiables', async () => {
+  goals = twoGoals()
+  isPremium = true
+  open({ isOwner: true })
+  await screen.findByRole('heading', { name: 'Autre exemple' })
+  expect(screen.queryByText('Lecture seule.')).toBeNull()
+  expect(screen.getAllByText('Modifier ou supprimer')).toHaveLength(2)
+})
+
+test('si l’objectif modifiable est supprimé, le propriétaire choisit un autre ou en crée un', async () => {
+  goals = twoGoals().slice(1)
+  open({ isOwner: true })
+  await screen.findByRole('button', { name: 'Garder celui-ci modifiable' })
+  await press('Ajouter un objectif commun')
+  fireEvent.change(screen.getByLabelText('Nom de l’objectif'), { target: { value: 'Nouvel exemple' } })
+  await press('Créer l’objectif')
+  await screen.findByText('L’objectif est créé.')
+  expect(goals.map(({ is_active }) => is_active)).toEqual([false, true])
 })
 
 test('réduire sous une part déjà prise est refusé, avec la raison', async () => {

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { formatDay } from '../../lib/formatDay'
 import { EditGoal } from './EditGoal'
@@ -22,18 +22,23 @@ type SharedGoalsProps = {
   familyId: string
   members: Member[]
   isOwner: boolean
+  /** Avec le Premium ou pendant l'essai : plusieurs objectifs, tous modifiables. */
+  isPremium: boolean
   today: string
   /** Dates proposées pour un nouvel objectif. */
   ramadan: { start: string; end: string }
 }
 
-/** L'objectif du groupe : le propriétaire le crée, chacun prend des parts et les coche. */
-export function SharedGoals({ userId, familyId, members, isOwner, today, ramadan }: SharedGoalsProps) {
+/** Les objectifs du groupe : le propriétaire les crée, chacun prend des parts et les coche. */
+export function SharedGoals(props: SharedGoalsProps) {
+  const { userId, familyId, members, isOwner, isPremium, today, ramadan } = props
   const { data: goals, isError, errorUpdateCount, isFetching, refetch } = useSharedGoals(userId, familyId)
   const create = useSharedGoalChange(userId, familyId)
   // Choisi ici et non par la base : réessayer après une coupure ne crée pas un deuxième objectif.
   const [newId, setNewId] = useState(() => crypto.randomUUID())
-  const [deletedId, setDeletedId] = useState<string>()
+  const [isAdding, setIsAdding] = useState(false)
+  /** Le dernier changement demandé, pour dire quand il est fait. */
+  const [last, setLast] = useState<{ type: 'create' | 'delete' | 'choose'; id: string }>()
 
   if (!goals) {
     return errorUpdateCount > 0 ? (
@@ -47,12 +52,18 @@ export function SharedGoals({ userId, familyId, members, isOwner, today, ramadan
     )
   }
 
-  // Seule la liste relue fait foi, même si la réponse d'un changement s'est perdue.
-  const isListed = (goalId: string) => goals.some(({ id }) => id === goalId)
-  const isDeleted = deletedId !== undefined && !isListed(deletedId)
-  const notice = isDeleted ? 'L’objectif est supprimé.' : isListed(newId) && 'L’objectif est créé.'
+  const notice = last && describeChange(last.type, goals.find(({ id }) => id === last.id))
   const isDuringRamadan = today <= ramadan.end
-  const owner = members.find((member) => member.isOwner)
+  const ownerName = members.find((member) => member.isOwner)?.firstName ?? 'Le propriétaire du groupe'
+  // La base applique la même règle : sans Premium, un seul objectif modifiable.
+  const canAdd = isOwner && (isPremium || !goals.some((goal) => goal.is_active))
+  const isCreated = goals.some(({ id }) => id === newId)
+  const openForm = () => {
+    create.reset()
+    setLast(undefined)
+    setNewId(crypto.randomUUID())
+    setIsAdding(true)
+  }
 
   return (
     <div className="wrap-anywhere">
@@ -64,62 +75,170 @@ export function SharedGoals({ userId, familyId, members, isOwner, today, ramadan
       {isError && (
         <p className="mb-4">L’objectif n’a pas pu être mis à jour. Vérifier la connexion Internet.</p>
       )}
-      {goals.map((goal) => (
-        <section key={goal.id}>
-          <GoalParts userId={userId} familyId={familyId} members={members} goal={goal} />
-          {isOwner && (
-            <div className="mt-6">
-              <EditSharedGoal
-                userId={userId}
-                familyId={familyId}
-                goal={goal}
-                onDelete={() => {
-                  setDeletedId(goal.id)
-                  setNewId(crypto.randomUUID())
-                }}
-              />
-            </div>
-          )}
-        </section>
-      ))}
+      <div>
+        {goals.map((goal) => {
+          const canEdit = isPremium || goal.is_active
+          return (
+            <GoalParts
+              key={goal.id}
+              userId={userId}
+              familyId={familyId}
+              members={members}
+              goal={goal}
+              canEdit={canEdit}
+              notice={
+                !canEdit && (
+                  <ReadOnlyNotice
+                    userId={userId}
+                    familyId={familyId}
+                    goal={goal}
+                    isOwner={isOwner}
+                    ownerName={ownerName}
+                    onChoose={() => setLast({ type: 'choose', id: goal.id })}
+                  />
+                )
+              }
+            >
+              {isOwner && canEdit && (
+                <EditSharedGoal
+                  userId={userId}
+                  familyId={familyId}
+                  goal={goal}
+                  onDelete={() => {
+                    setLast({ type: 'delete', id: goal.id })
+                    setIsAdding(false)
+                    setNewId(crypto.randomUUID())
+                  }}
+                />
+              )}
+            </GoalParts>
+          )
+        })}
+      </div>
 
-      {goals.length === 0 &&
-        (isOwner ? (
-          <section className="border-t border-moon pt-8">
-            <h2 className="text-xl font-bold text-night">Nouvel objectif commun</h2>
-            <GoalForm
-              key={newId}
-              fields={{
-                type: 'juz',
-                title: 'Finir le Coran',
-                target: MAX_JUZ,
-                start_date: isDuringRamadan && today < ramadan.start ? ramadan.start : today,
-                end_date: isDuringRamadan ? ramadan.end : '',
-              }}
-              maxTarget={MAX_JUZ}
-              submitLabel="Créer l’objectif"
-              isSaving={create.isPending}
-              hasFailed={create.isError}
-              onSave={(fields) => {
-                setDeletedId(undefined)
-                create.mutate(({ createSharedGoal }) => createSharedGoal(familyId, newId, fields))
-              }}
-            />
-          </section>
-        ) : (
-          <p>
-            Pas encore d’objectif commun. {owner ? `${owner.firstName} peut` : 'Le propriétaire du groupe peut'}{' '}
-            en créer un.
-          </p>
-        ))}
+      {canAdd && !isCreated && (isAdding || goals.length === 0) && (
+        <section className={`border-t border-moon pt-8 ${goals.length > 0 ? 'mt-10' : ''}`}>
+          {/* Le bouton « Ajouter » a disparu : le focus continue ici. */}
+          <h2
+            ref={isAdding ? focus : undefined}
+            tabIndex={-1}
+            className="text-xl font-bold text-night outline-none"
+          >
+            Nouvel objectif commun
+          </h2>
+          <GoalForm
+            key={newId}
+            fields={{
+              type: 'juz',
+              // Deux objectifs du même nom se confondraient : le deuxième est à nommer.
+              title: goals.length === 0 ? 'Finir le Coran' : '',
+              target: MAX_JUZ,
+              start_date: isDuringRamadan && today < ramadan.start ? ramadan.start : today,
+              end_date: isDuringRamadan ? ramadan.end : '',
+            }}
+            maxTarget={MAX_JUZ}
+            submitLabel="Créer l’objectif"
+            isSaving={create.isPending}
+            hasFailed={create.isError}
+            onSave={(fields) => {
+              setLast({ type: 'create', id: newId })
+              create.mutate(({ createSharedGoal }) => createSharedGoal(familyId, newId, fields))
+            }}
+          />
+        </section>
+      )}
+      {canAdd && goals.length > 0 && (isCreated || !isAdding) && (
+        <button
+          type="button"
+          onClick={openForm}
+          className="mt-10 rounded-lg border-2 border-night px-5 py-3 font-semibold text-night"
+        >
+          Ajouter un objectif commun
+        </button>
+      )}
+      {!isOwner && goals.length === 0 && (
+        <p>Pas encore d’objectif commun. {ownerName} peut en créer un.</p>
+      )}
     </div>
   )
 }
 
-type GoalPartsProps = { userId: string; familyId: string; members: Member[]; goal: SharedGoal }
+/** Seule la liste relue fait foi, même si la réponse d'un changement s'est perdue. */
+function describeChange(type: 'create' | 'delete' | 'choose', goal?: SharedGoal) {
+  switch (type) {
+    case 'create':
+      return goal && 'L’objectif est créé.'
+    case 'delete':
+      return goal ? undefined : 'L’objectif est supprimé.'
+    case 'choose':
+      return goal?.is_active ? `«\u00a0${goal.title}\u00a0» est maintenant l’objectif modifiable.` : undefined
+  }
+}
+
+type ReadOnlyNoticeProps = {
+  userId: string
+  familyId: string
+  goal: SharedGoal
+  isOwner: boolean
+  ownerName: string
+  onChoose: () => void
+}
+
+/** Après l'essai : pourquoi cet objectif se lit seulement, et comment le choisir. */
+function ReadOnlyNotice(props: ReadOnlyNoticeProps) {
+  const { userId, familyId, goal, isOwner, ownerName, onChoose } = props
+  const choose = useSharedGoalChange(userId, familyId)
+
+  return (
+    <div className="mt-4">
+      <p>
+        <strong className="text-night">Lecture seule.</strong> Sans Premium, un seul objectif commun reste
+        modifiable. Rien n’est effacé.
+      </p>
+      {isOwner ? (
+        <>
+          <button
+            type="button"
+            aria-disabled={choose.isPending}
+            onClick={() => {
+              if (choose.isPending) return
+              onChoose()
+              choose.mutate(({ chooseActiveGoal }) => chooseActiveGoal(goal.id))
+            }}
+            className="mt-3 rounded-lg border-2 border-night px-5 py-3 font-semibold text-night"
+          >
+            {choose.isPending ? 'Un instant…' : 'Garder celui-ci modifiable'}
+          </button>
+          <p className="mt-2">L’autre passera en lecture seule. On peut changer d’avis plus tard.</p>
+          <div role="alert">
+            {choose.isError && !choose.isPending && (
+              <p className="mt-3 font-semibold text-night">
+                Le choix n’est pas confirmé. Vérifier la connexion Internet, puis réessayer.
+              </p>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="mt-2">{ownerName} peut choisir cet objectif à la place de l’autre.</p>
+      )}
+    </div>
+  )
+}
+
+type GoalPartsProps = {
+  userId: string
+  familyId: string
+  members: Member[]
+  goal: SharedGoal
+  canEdit: boolean
+  /** Pourquoi l'objectif se lit seulement. */
+  notice: ReactNode
+  /** Modifier ou supprimer, pour le propriétaire. */
+  children: ReactNode
+}
 
 /** L'avancée du groupe, puis les parts, toujours dans le même ordre. */
-function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
+function GoalParts({ userId, familyId, members, goal, canEdit, notice, children }: GoalPartsProps) {
   const id = useId()
   const isMine = (number: number) =>
     goal.goal_parts.some((part) => part.part_number === number && part.assigned_to === userId)
@@ -131,7 +250,7 @@ function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
   const { read, free } = countParts(goal)
   const shown = isMineOnly ? numbers.filter(isMine) : numbers
   return (
-    <>
+    <section aria-labelledby={id} className="not-first:mt-10 not-first:border-t not-first:border-moon not-first:pt-8">
       <h2 id={id} className="text-xl font-bold text-night">
         {goal.title}
       </h2>
@@ -151,6 +270,7 @@ function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
         className="mt-2 block h-3 w-full appearance-none overflow-hidden rounded-full bg-moon [&::-moz-progress-bar]:bg-night [&::-webkit-progress-bar]:bg-moon [&::-webkit-progress-value]:bg-night"
       />
       <p className="mt-2">{free > 0 ? `Encore libres\u00a0:\u00a0${free}.` : 'Tout est réparti.'}</p>
+      {notice}
 
       <fieldset className="mt-6">
         <legend className="font-semibold text-night">Afficher</legend>
@@ -173,7 +293,9 @@ function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
         </div>
       </fieldset>
       {shown.length === 0 ? (
-        <p className="mt-3">Aucune part prise. Choisir dans «&nbsp;Toutes les parts&nbsp;».</p>
+        <p className="mt-3">
+          Aucune part prise.{canEdit && <> Choisir dans «&nbsp;Toutes les parts&nbsp;».</>}
+        </p>
       ) : (
         <ul className="mt-3 divide-y divide-moon border-y border-moon">
           {shown.map((number) => (
@@ -183,6 +305,7 @@ function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
               familyId={familyId}
               goal={goal}
               number={number}
+              canEdit={canEdit}
               readerName={(readerId) => members.find((member) => member.id === readerId)?.firstName}
               // Dans « Mes parts », la ligne disparaît : il faut dire ce qui s'est passé.
               onGivenBack={() => isMineOnly && setGivenBack(number)}
@@ -200,7 +323,8 @@ function GoalParts({ userId, familyId, members, goal }: GoalPartsProps) {
           {namePart(goal, givenBack)} est de nouveau libre. Un proche peut le prendre.
         </p>
       )}
-    </>
+      {children && <div className="mt-6">{children}</div>}
+    </section>
   )
 }
 
