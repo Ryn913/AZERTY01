@@ -3,7 +3,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { withMaxWait } from '../../lib/queryClient'
 import { getSupabase } from '../../lib/supabase'
 
-export type Account = { email: string }
+export type Account = { id: string; email: string }
 
 /**
  * Donne le compte connecté sur cet appareil, ou `null`. Termine aussi la connexion au retour de Google.
@@ -12,7 +12,7 @@ export type Account = { email: string }
 export async function readAccount(): Promise<Account | null> {
   const { data, error } = await withMaxWait(() => getSupabase().auth.getSession())
   if (isAuthRetryableFetchError(error)) throw error
-  return data.session && { email: data.session.user.email ?? '' }
+  return data.session && { id: data.session.user.id, email: data.session.user.email ?? '' }
 }
 
 /** Quitte l'application pour la page de Google, qui revient ensuite à l'écran Réglages. */

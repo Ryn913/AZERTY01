@@ -12,8 +12,16 @@ const auth = vi.hoisted(() => ({
 }))
 vi.mock('../../lib/supabase', () => ({ getSupabase: () => ({ auth }) }))
 
+// L'accord est testé à part, dans ProfileSection.test.tsx.
+const profile = vi.hoisted(() => ({
+  readProfile: vi.fn<(userId: string) => Promise<unknown>>(),
+  refuseConsent: vi.fn<() => Promise<void>>(),
+}))
+vi.mock('./profile', () => profile)
+
 const signedOut = { data: { session: null }, error: null }
-const signedIn = { data: { session: { user: { email: 'exemple@exemple.test' } } }, error: null }
+const user = { id: 'exemple-1', email: 'exemple@exemple.test' }
+const signedIn = { data: { session: { user } }, error: null }
 const failure = (error: Error) => ({ data: { session: null }, error })
 
 const INSTAGRAM = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 385.0.0.0'
@@ -23,6 +31,8 @@ beforeEach(() => {
   auth.getSession.mockResolvedValue(signedOut)
   auth.signInWithOAuth.mockResolvedValue({ error: null })
   auth.signOut.mockResolvedValue({ error: null })
+  profile.readProfile.mockResolvedValue({ firstName: 'Exemple', hasConsent: true })
+  profile.refuseConsent.mockResolvedValue()
 })
 
 afterEach(() => {
@@ -75,6 +85,21 @@ test('connecté, montre le compte puis déconnecte cet appareil seulement', asyn
   const message = await screen.findByText('Cet appareil est déconnecté.')
   expect(document.activeElement).toBe(message)
   expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  expect(screen.queryByText('exemple@exemple.test')).toBeNull()
+  await signInButton()
+})
+
+test('refuser l’accord efface le compte, puis propose à nouveau de se connecter', async () => {
+  auth.getSession.mockResolvedValue(signedIn)
+  profile.readProfile.mockResolvedValue({ firstName: null, hasConsent: false })
+  open()
+  const refuse = await screen.findByRole('button', { name: 'Refuser et effacer le compte' })
+  expect(profile.readProfile).toHaveBeenCalledWith('exemple-1')
+  auth.getSession.mockResolvedValue(signedOut)
+  fireEvent.click(refuse)
+
+  const message = await screen.findByText('Le compte est effacé.')
+  expect(document.activeElement).toBe(message)
   expect(screen.queryByText('exemple@exemple.test')).toBeNull()
   await signInButton()
 })
