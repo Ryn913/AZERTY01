@@ -134,7 +134,10 @@ Supabase (région UE)
 ### F4. Planning de l'iftar
 
 - Un repas par jour et par groupe : cuisinier, menu, notes, plus une liste de courses.
-- Réservé au Premium et à l'essai. Ensuite, les données existantes restent conservées et visibles, mais ne sont plus modifiables.
+- Tous les membres remplissent le planning et la liste, pas seulement le propriétaire.
+- Seul un membre du groupe peut être cuisinier. S'il part, le repas reste, sans cuisinier.
+- La date d'un article coché vient du serveur. Si deux personnes cochent en même temps, la première compte.
+- Réservé au Premium et à l'essai. La base le vérifie à chaque écriture avec `private.can_edit_iftar`. Ensuite, les données existantes restent conservées et visibles, mais ne sont plus modifiables.
 
 ### F5. Cartes à partager
 
@@ -162,7 +165,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `goal_parts` | `goal_id`, `part_number`, `assigned_to`, `completed_at` | Comme l'objectif |
 | `goal_progress` | `goal_id`, `user_id`, `date`, `amount` | Comme l'objectif |
 | `iftar_meals` | `family_id`, `date`, `cook_id`, `menu`, `notes` | Membres |
-| `shopping_items` | `family_id`, `label`, `quantity`, `checked_at` | Membres |
+| `shopping_items` | `id`, `family_id`, `label`, `quantity`, `checked_at` | Membres |
 | `daily_contents` | `day_number`, `verse_ref`, `verse_text` (arabe), `verse_translation`, `hadith_text`, `hadith_source`, `hadith_grade`, `explanation`, `action`, `validated_at`, `published_at` | Tout le monde, si publié |
 | `content_reports` | `day_number`, `message`, `created_at` | Équipe uniquement |
 | `subscriptions` | `family_id`, `payer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end` | Payeur ; les membres voient seulement l'état Premium |
