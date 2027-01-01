@@ -5,6 +5,7 @@ import { createQueryClient } from '../lib/queryClient'
 import { Layout } from './Layout'
 import { FamilyPage } from './pages/FamilyPage'
 import { GoalsPage } from './pages/GoalsPage'
+import { IftarPage } from './pages/IftarPage'
 import { InstallPage } from './pages/InstallPage'
 import { JoinPage } from './pages/JoinPage'
 import { MonthPage } from './pages/MonthPage'
@@ -22,6 +23,7 @@ export function App() {
           <Route index element={<TodayPage />} />
           <Route path="mois" element={<MonthPage />} />
           <Route path="famille" element={<FamilyPage />} />
+          <Route path="iftar" element={<IftarPage />} />
           <Route path="objectifs" element={<GoalsPage />} />
           <Route path="reglages" element={<SettingsPage />} />
           <Route path="installer" element={<InstallPage />} />
