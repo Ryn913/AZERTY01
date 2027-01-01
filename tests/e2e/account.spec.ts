@@ -125,7 +125,8 @@ test('première connexion : refuser n’enregistre rien et efface le compte', as
   await page.getByLabel('Prénom').fill('Exemple')
   await page.getByRole('button', { name: 'Refuser et effacer le compte' }).click()
 
-  await expect(page.getByText('Le compte est effacé.')).toBeInViewport()
+  // Texte exact : « En cas de refus, le compte est effacé. » est déjà affiché avant.
+  await expect(page.getByText('Le compte est effacé.', { exact: true })).toBeInViewport()
   expect(writes).toEqual(['POST cancel_sign_up'])
   await page.reload()
   await expect(signIn(page)).toBeVisible()
