@@ -301,3 +301,162 @@ test('un simple membre n’invite pas : il sait à qui demander', async () => {
   expect(screen.queryByRole('button', { name: 'Inviter un proche' })).toBeNull()
   expect(answer.mock.calls.some(([request]) => request.includes('invitations'))).toBe(false)
 })
+
+const LEAVE = 'POST /rest/v1/rpc/leave_family'
+const REMOVE = 'POST /rest/v1/rpc/remove_member'
+const TRANSFER = 'POST /rest/v1/rpc/transfer_family'
+const DELETE = 'POST /rest/v1/rpc/delete_family'
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const without = (n: number) => {
+  const all = family(3)
+  return { ...all, family_members: all.family_members.filter(({ user_id }) => user_id !== person(n)) }
+}
+
+test('un membre quitte le groupe : il ne voit plus rien, même si la relecture échoue', async () => {
+  base[READ] = () => [family(3)]
+  base[LEAVE] = () => {
+    base[READ] = failure
+    return null
+  }
+  open(person(2))
+  await screen.findByRole('heading', { name: 'Famille Exemple' })
+  expect(screen.queryByText('Gérer le groupe')).toBeNull()
+  fireEvent.click(screen.getByText('Quitter le groupe', { selector: 'summary' }))
+  const button = screen.getByRole('button', { name: 'Quitter le groupe' })
+  fireEvent.click(button)
+  fireEvent.click(button)
+
+  const message = await screen.findByText(/^Le départ est enregistré/)
+  expect(document.activeElement).toBe(message)
+  expect(screen.queryByText('Famille Exemple')).toBeNull()
+  expect(screen.queryByText('Exemple 1')).toBeNull()
+  await nameField()
+  expect(requests(LEAVE)).toEqual([[LEAVE, { family_id: FAMILY_ID }]])
+})
+
+test('le propriétaire retire un membre, puis un autre', async () => {
+  const warn = vi.spyOn(console, 'error')
+  base[READ] = () => [family(3)]
+  base[CREATE_LINK] = () => TOKEN
+  open()
+  fireEvent.click(await inviteButton())
+  await screen.findByText('Le lien est prêt.')
+
+  base[REMOVE] = () => {
+    base[READ] = () => [without(2)]
+    return null
+  }
+  fireEvent.click(screen.getByText('Retirer un membre'))
+  const choice = (name: string) => screen.getAllByRole<HTMLInputElement>('radio', { name })[0]!
+  expect(screen.queryAllByRole('radio', { name: 'Exemple 1' })).toEqual([])
+  fireEvent.click(choice('Exemple 2'))
+  press('Retirer Exemple 2')
+
+  const message = await screen.findByText('Exemple 2 ne fait plus partie du groupe.')
+  expect(document.activeElement).toBe(message)
+  expect(members()).toEqual(['Exemple 1 (moi)Propriétaire du groupe', 'Exemple 3'])
+  expect(requests(REMOVE)).toEqual([[REMOVE, { family_id: FAMILY_ID, user_id: person(2) }]])
+  // Le lien préparé avant est annulé par la base : il n'est plus proposé.
+  expect(screen.queryByText('Le lien est prêt.')).toBeNull()
+  expect(screen.getByText('Retirer un membre').closest('details')?.open).toBe(false)
+
+  base[REMOVE] = () => {
+    base[READ] = () => [family(1)]
+    return null
+  }
+  fireEvent.click(choice('Exemple 3'))
+  press('Retirer Exemple 3')
+  const next = await screen.findByText('Exemple 3 ne fait plus partie du groupe.')
+  expect(document.activeElement).toBe(next)
+  screen.getByText('Pour quitter le groupe, il faut le supprimer.')
+  expect(screen.queryByText('Retirer un membre')).toBeNull()
+  expect(warn).not.toHaveBeenCalled()
+})
+
+test('sans personne choisie, rien ne part', async () => {
+  base[READ] = () => [family(2)]
+  open()
+  fireEvent.click(await screen.findByText('Retirer un membre'))
+  screen.getAllByRole('button', { name: 'Continuer' }).forEach((button) => fireEvent.click(button))
+  await Promise.resolve()
+  expect(requests(REMOVE).concat(requests(TRANSFER))).toEqual([])
+})
+
+test('donner le groupe : la personne n’a plus que les droits d’un membre', async () => {
+  base[READ] = () => [family(2)]
+  base[TRANSFER] = () => {
+    base[READ] = () => [{ ...family(2), owner_id: person(2) }]
+    return null
+  }
+  open()
+  fireEvent.click(await screen.findByText('Donner le groupe à un autre membre'))
+  fireEvent.click(screen.getAllByRole('radio', { name: 'Exemple 2' })[1]!)
+  press('Donner le groupe à Exemple 2')
+
+  await screen.findByText('Exemple 2 est maintenant propriétaire du groupe.')
+  expect(requests(TRANSFER)).toEqual([[TRANSFER, { family_id: FAMILY_ID, new_owner_id: person(2) }]])
+  expect(members()).toEqual(['Exemple 1 (moi)', 'Exemple 2Propriétaire du groupe'])
+  screen.getByText('Pour inviter un proche, demander à Exemple 2.')
+  screen.getByRole('button', { name: 'Quitter le groupe' })
+  expect(screen.queryByText('Supprimer le groupe')).toBeNull()
+})
+
+test('supprimer le groupe, puis en créer un autre', async () => {
+  base[READ] = () => [family(1)]
+  base[DELETE] = () => {
+    base[READ] = () => []
+    return null
+  }
+  open()
+  fireEvent.click(await screen.findByText('Supprimer le groupe'))
+  press('Supprimer définitivement')
+  await screen.findByText('Le groupe est supprimé.')
+  expect(requests(DELETE)).toEqual([[DELETE, { family_id: FAMILY_ID }]])
+
+  base[CREATE] = () => {
+    base[READ] = () => [family(1, 'Nouveau')]
+  }
+  await create('Nouveau')
+  await screen.findByText('Le groupe est créé.')
+  expect(screen.queryByText('Le groupe est supprimé.')).toBeNull()
+})
+
+test('coupure : le changement n’est pas confirmé, et on peut réessayer', async () => {
+  base[READ] = () => [family(2)]
+  base[LEAVE] = cutOff
+  open(person(2))
+  await screen.findByRole('heading', { name: 'Famille Exemple' })
+  press('Quitter le groupe')
+  await screen.findByText(/Le changement n’est pas confirmé/)
+  expect(members()).toHaveLength(2)
+
+  base[LEAVE] = () => null
+  press('Quitter le groupe')
+  await screen.findByText(/^Le départ est enregistré/)
+})
+
+test('coupure après le départ : le groupe disparaît quand même', async () => {
+  base[READ] = () => [family(2)]
+  base[LEAVE] = () => {
+    base[READ] = () => []
+    return cutOff()
+  }
+  open(person(2))
+  await screen.findByRole('heading', { name: 'Famille Exemple' })
+  press('Quitter le groupe')
+  await screen.findByText('Ce compte n’a plus de groupe.')
+  expect(screen.queryByText('Famille Exemple')).toBeNull()
+})
+
+test('devenu propriétaire entre-temps : le départ est refusé, et les bons choix s’affichent', async () => {
+  base[READ] = () => [family(2)]
+  base[LEAVE] = () => {
+    base[READ] = () => [{ ...family(2), owner_id: person(2) }]
+    return failure('OWNER_CANNOT_LEAVE', 400)
+  }
+  open(person(2))
+  await screen.findByRole('heading', { name: 'Famille Exemple' })
+  press('Quitter le groupe')
+  await screen.findByText(/il faut d’abord le donner à un autre membre/)
+  expect(members()).toHaveLength(2)
+})
