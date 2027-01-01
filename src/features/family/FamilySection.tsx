@@ -53,12 +53,13 @@ export function FamilySection({ userId, children }: FamilySectionProps) {
       create.reset()
       setLastChange((last) => ({ change, number: (last?.number ?? 0) + 1 }))
       // Les liens d'invitation ont pu être annulés.
-      void refreshAll()
+      refreshAll()
     },
     // C'est peut-être fait quand même, ou le groupe a changé sur un autre appareil.
     onError: () => refreshAll(),
   })
-  const refreshAll = () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] })
+  // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message d'erreur tarderait.
+  const refreshAll = () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] })
   // `isPending` change un peu trop tard pour arrêter un double clic rapide.
   const isFree = () => queryClient.isMutating({ mutationKey: queryKey }) === 0
   const success = lastChange && (

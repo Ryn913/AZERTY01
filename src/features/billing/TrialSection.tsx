@@ -30,7 +30,8 @@ export function TrialSection({ userId, familyId, isOwner }: TrialSectionProps) {
       queryClient.setQueryData<Premium>(queryKey, started)
     },
     // L'essai a peut-être commencé quand même, ou le groupe a changé de propriétaire.
-    onError: () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
+    // Sans attendre la relecture : hors ligne, elle fait plusieurs essais, et le message tarderait.
+    onError: () => void queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
   })
 
   // Un simple membre n'a rien à faire ici tant que l'essai n'a pas commencé.
