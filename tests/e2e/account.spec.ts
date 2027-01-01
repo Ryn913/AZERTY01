@@ -2,7 +2,11 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 
 const DATABASE = 'https://base-fictive.invalid'
 const SESSION_KEY = 'sb-base-fictive-auth-token'
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': '*',
+}
 
 const session = {
   access_token: 'exemple-acces',
@@ -12,9 +16,11 @@ const session = {
   user: { id: '00000000-0000-0000-0000-000000000001', email: 'exemple@exemple.test' },
 }
 
-/** Fausse base et fausse page de Google. Note les demandes de connexion reçues par la base. */
+/** Fausse base et fausse page de Google. Note les demandes de connexion et les changements reçus par la base. */
 async function fakeServer(page: Page) {
   const calls: { path: string; body: unknown }[] = []
+  const writes: string[] = []
+  const rows: Record<string, unknown[]> = { profiles: [], consents: [] }
   await page.context().route(`${DATABASE}/**`, (route: Route) => {
     const url = new URL(route.request().url())
     if (url.pathname === '/auth/v1/authorize') {
@@ -32,19 +38,31 @@ async function fakeServer(page: Page) {
       calls.push({ path: url.pathname + url.search, body: route.request().postDataJSON() })
       return route.fulfill({ json: session, headers: cors })
     }
-    return route.fulfill({ json: [], headers: cors })
+    const table = url.pathname.split('/').pop() ?? ''
+    const method = route.request().method()
+    if (method === 'GET') return route.fulfill({ json: rows[table] ?? [], headers: cors })
+    if (method !== 'OPTIONS') {
+      writes.push(`${method} ${table}`)
+      // Retirer l'accord : il n'y a plus d'accord actif à lire.
+      rows[table] = method === 'PATCH' ? [] : [{ id: 1, ...(route.request().postDataJSON() as object) }]
+    }
+    return route.fulfill({ status: 204, headers: cors })
   })
-  return calls
+  return { calls, writes }
+}
+
+async function signInWithGoogle(page: Page) {
+  await page.goto('/reglages')
+  await signIn(page).click()
+  await page.getByRole('link', { name: 'Accepter' }).click()
 }
 
 const signIn = (page: Page) => page.getByRole('button', { name: 'Se connecter avec Google' })
 const account = (page: Page) => page.getByText('Connecté avec exemple@exemple.test.')
 
 test('se connecter, rester connecté, puis se déconnecter', async ({ page, context }) => {
-  const calls = await fakeServer(page)
-  await page.goto('/reglages')
-  await signIn(page).click()
-  await page.getByRole('link', { name: 'Accepter' }).click()
+  const { calls } = await fakeServer(page)
+  await signInWithGoogle(page)
 
   await expect(account(page)).toBeInViewport()
   await expect(page).toHaveURL('/reglages')
@@ -72,6 +90,46 @@ test('se connecter, rester connecté, puis se déconnecter', async ({ page, cont
   await reopened.reload()
   await expect(signIn(reopened)).toBeVisible()
   expect(await reopened.evaluate((key) => localStorage.getItem(key), SESSION_KEY)).toBeNull()
+})
+
+test('première connexion : donner son accord, le garder, puis le retirer', async ({ page }) => {
+  const { writes } = await fakeServer(page)
+  await signInWithGoogle(page)
+  const accept = page.getByRole('button', { name: 'Accepter et continuer' })
+  await page.getByLabel('Prénom').fill('Exemple')
+  await accept.click()
+  await page.getByLabel('J’ai au moins 15 ans.').check()
+  await accept.click()
+  expect(writes).toEqual([])
+  await page.getByLabel('J’accepte que ces informations').check()
+  await accept.click()
+
+  await expect(page.getByText('C’est enregistré.')).toBeInViewport()
+  expect(writes).toEqual(['POST consents', 'POST profiles'])
+  await page.reload()
+  await expect(page.getByText('Prénom : Exemple')).toBeVisible()
+  await expect(accept).toBeHidden()
+
+  await page.getByText('Retirer l’accord').first().click()
+  await page.getByRole('button', { name: 'Retirer l’accord' }).click()
+  await expect(page.getByText('L’accord est retiré.')).toBeInViewport()
+  expect(writes.slice(2)).toEqual(['PATCH consents'])
+  await page.reload()
+  await expect(accept).toBeVisible()
+  await expect(page.getByLabel('J’accepte que ces informations')).not.toBeChecked()
+})
+
+test('première connexion : refuser n’enregistre rien et efface le compte', async ({ page }) => {
+  const { writes } = await fakeServer(page)
+  await signInWithGoogle(page)
+  await page.getByLabel('Prénom').fill('Exemple')
+  await page.getByRole('button', { name: 'Refuser et effacer le compte' }).click()
+
+  await expect(page.getByText('Le compte est effacé.')).toBeInViewport()
+  expect(writes).toEqual(['POST cancel_sign_up'])
+  await page.reload()
+  await expect(signIn(page)).toBeVisible()
+  expect(await page.evaluate((key) => localStorage.getItem(key), SESSION_KEY)).toBeNull()
 })
 
 test('refuser chez Google : un message clair, une seule fois', async ({ page }) => {

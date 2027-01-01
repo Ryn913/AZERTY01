@@ -65,13 +65,14 @@ test('base muette et accès à renouveler : une personne connectée est prévenu
     ),
   )
 
+  // L'horloge est commune aux deux pages : la régler dans chacune en même temps fait échouer le test.
+  await context.clock.setFixedTime('2027-01-15T12:00:00Z')
   await Promise.all(
     [
       { path: '/', message: 'Notre serveur ne répond pas pour le moment.' },
       { path: '/reglages', message: 'Impossible de vérifier le compte pour le moment.' },
     ].map(async ({ path, message }) => {
       const page = await context.newPage()
-      await page.clock.setFixedTime('2027-01-15T12:00:00Z')
       await page.goto(path)
       await expect(page.getByText(message)).toBeVisible({ timeout: 15_000 })
     }),

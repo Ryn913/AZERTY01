@@ -199,6 +199,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
 | `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
+| `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
 | `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |
 
 ### Edge Functions (secrets ou services externes)
@@ -231,7 +232,24 @@ Le bouton est dans l'écran « Réglages », partie « Compte ».
 - La session reste sur l'appareil et se renouvelle seule. On reste connecté après avoir fermé l'application, même hors ligne.
 - « Se déconnecter » concerne cet appareil seulement et marche hors ligne.
 - Si le serveur ne répond pas en 10 secondes, l'application dit qu'elle ne peut pas vérifier le compte. Elle ne dit pas que la personne est déconnectée.
-- Le prénom, l'âge et l'accord ne sont pas encore demandés : c'est la première connexion, une étape à part.
+
+### Première connexion
+
+Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'accord. Rien n'est coché d'avance.
+
+- **Accepter :** l'accord est enregistré d'abord, puis le prénom. Il n'y a donc jamais de prénom sans accord.
+- **Refuser :** `cancel_sign_up()` efface le compte que Google vient de créer, puis l'appareil est déconnecté.
+- **Retirer l'accord :** possible à tout moment au même endroit. Le prénom et la preuve de l'accord restent jusqu'à la suppression du compte.
+- **Âge :** la base ne garde pas l'âge. La déclaration « au moins 15 ans » fait partie du texte accepté.
+- **Changer le texte** de `ConsentForm.tsx` : changer aussi la version dans `profile.ts`. L'accord est alors demandé à nouveau.
+- **Règle pour la suite :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif.
+
+**À faire avant l'ouverture :** faire relire le texte de l'accord. Il est provisoire.
+
+**Limites :**
+
+- Une personne qui ferme l'écran sans répondre garde un compte vide, avec ce que Google a transmis. Prévoir un nettoyage de ces comptes.
+- **À vérifier en ligne :** les journaux de connexion de Supabase peuvent garder l'e-mail un moment après l'effacement.
 
 ### Connexion par e-mail
 
@@ -241,7 +259,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 
 **Prérequis :** acheter le nom de domaine et choisir le service d'envoi avant de développer cette connexion.
 
-**Navigateurs intégrés :** Google peut refuser la connexion dans le navigateur interne d'Instagram ou de TikTok. L'application y remplace le bouton Google par une consigne et un lien à copier, pour ouvrir la page dans Safari ou Chrome. Elle reconnaît ces navigateurs à leur nom (`src/features/account/inAppBrowser.ts`).
+**Navigateurs intégrés :** Google peut refuser la connexion dans le navigateur interne d'Instagram ou de TikTok. L'application y remplace le bouton Google par une consigne et un lien à copier, pour ouvrir la page dans Safari ou Chrome. Elle reconnaît ces navigateurs à leur nom (`src/lib/inAppBrowser.ts`).
 
 **Avant l'App Store :** vérifier les règles d'Apple sur la connexion avec un service tiers.
 

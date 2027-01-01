@@ -4,6 +4,7 @@ import { OpenInBrowser } from '../../components/OpenInBrowser'
 import { RetryMessage } from '../../components/RetryMessage'
 import { isInAppBrowser } from '../../lib/inAppBrowser'
 import { GoogleLogo } from './GoogleLogo'
+import { ProfileSection } from './ProfileSection'
 
 const QUERY_KEY = ['account']
 
@@ -14,6 +15,7 @@ export function AccountSection() {
   const queryClient = useQueryClient()
   // Google renvoie ici avec un code, ou avec une erreur si la personne a refusé.
   const [isBackFromGoogle] = useState(() => /[?&#](code|error)=/.test(window.location.href))
+  const [isErased, setIsErased] = useState(false)
 
   const { data: account, errorUpdateCount, isFetching, refetch } = useQuery({
     queryKey: QUERY_KEY,
@@ -26,8 +28,12 @@ export function AccountSection() {
   const signOut = useMutation({
     mutationFn: async () => (await import('./session')).signOut(),
     networkMode: 'always',
-    onSuccess: () => queryClient.setQueryData(QUERY_KEY, null),
+    onSuccess: () => forgetAccount(),
   })
+  const forgetAccount = () => {
+    queryClient.removeQueries({ queryKey: ['profile'] })
+    queryClient.setQueryData(QUERY_KEY, null)
+  }
 
   const isRead = account !== undefined
   useEffect(() => {
@@ -38,7 +44,7 @@ export function AccountSection() {
   }, [isRead, isBackFromGoogle])
 
   return (
-    <section className="mt-10 border-t border-moon pt-8">
+    <section className="mt-10 border-t border-moon pt-8 wrap-anywhere">
       <h2 className="text-xl font-bold text-night">Compte</h2>
       {account ? (
         <>
@@ -46,10 +52,18 @@ export function AccountSection() {
           <p
             ref={isBackFromGoogle ? focus : undefined}
             tabIndex={-1}
-            className="mt-1 wrap-anywhere outline-none"
+            className="mt-1 outline-none"
           >
             Connecté avec <strong className="text-night">{account.email}</strong>.
           </p>
+          <ProfileSection
+            key={account.id}
+            userId={account.id}
+            onErased={() => {
+              setIsErased(true)
+              forgetAccount()
+            }}
+          />
           <button
             type="button"
             onClick={() => signOut.mutate()}
@@ -60,9 +74,9 @@ export function AccountSection() {
         </>
       ) : isRead ? (
         <>
-          {signOut.isSuccess ? (
+          {signOut.isSuccess || isErased ? (
             <p ref={focus} tabIndex={-1} className="mt-1 font-semibold text-night outline-none">
-              Cet appareil est déconnecté.
+              {isErased ? 'Le compte est effacé.' : 'Cet appareil est déconnecté.'}
             </p>
           ) : (
             isBackFromGoogle && (
@@ -119,6 +133,10 @@ function SignInButton() {
         <GoogleLogo />
         Se connecter avec Google
       </button>
+      <p className="mt-3 text-base text-slate">
+        Google transmet l’adresse e-mail, le nom et la photo. Un accord est demandé juste après. En cas de
+        refus, le compte est effacé.
+      </p>
       <div role="alert">
         {isError && !isPending && (
           <p className="mt-3 font-semibold text-night">

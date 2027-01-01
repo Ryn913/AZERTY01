@@ -1,6 +1,6 @@
 -- Personnes fictives : 1 = Exemple A, 2 = Exemple B.
 begin;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'a@example.com'),
@@ -23,6 +23,14 @@ select lives_ok($$ insert into public.profiles (display_name) values ('Exemple A
 select lives_ok($$ update public.profiles set display_name = 'Exemple A2' $$, 'Je modifie mon prénom');
 select results_eq(
   'select display_name from public.profiles', array['Exemple A2'], 'Je vois mon profil, et seulement le mien'
+);
+select lives_ok(
+  $$ insert into public.profiles (display_name) values ('Exemple A3')
+     on conflict (id) do update set display_name = excluded.display_name $$,
+  'Redonner mon prénom remplace l''ancien'
+);
+select results_eq(
+  'select display_name from public.profiles', array['Exemple A3'], 'Sans créer un deuxième profil'
 );
 select throws_ok(
   $$ update public.profiles set display_name = '  ' $$, '23514', null, 'Un prénom vide est refusé'
