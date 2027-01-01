@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Route, Routes } from 'react-router'
 import { createQueryClient } from '../lib/queryClient'
 import { Layout } from './Layout'
+import { InstallPage } from './pages/InstallPage'
 import { MonthPage } from './pages/MonthPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -18,6 +19,7 @@ export function App() {
           <Route index element={<TodayPage />} />
           <Route path="mois" element={<MonthPage />} />
           <Route path="reglages" element={<SettingsPage />} />
+          <Route path="installer" element={<InstallPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

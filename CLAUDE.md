@@ -85,6 +85,7 @@ src/
     goals/
     iftar/
     share-cards/
+    install/
     billing/
     account/
   components/          composants partagés

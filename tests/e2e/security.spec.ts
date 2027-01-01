@@ -35,7 +35,7 @@ test('les protections ne bloquent rien d’utile sur les écrans', async ({ page
   await page.evaluate(() => navigator.serviceWorker.ready)
   expect(await violations(page)).toEqual([])
 
-  for (const path of ['/', '/mois', '/reglages', '/page-inconnue']) {
+  for (const path of ['/', '/mois', '/reglages', '/installer', '/page-inconnue']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await violations(page), path).toEqual([])

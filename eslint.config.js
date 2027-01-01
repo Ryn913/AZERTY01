@@ -8,4 +8,6 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  // Lu aussi par les vieux téléphones : voir public/rescue.js.
+  { files: ['public/**/*.js'], languageOptions: { ecmaVersion: 2019 } },
 ])
