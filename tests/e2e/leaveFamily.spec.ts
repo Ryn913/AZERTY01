@@ -8,6 +8,7 @@ const group = (owner_id: string, family_members: unknown[]) => ({
   id: 'groupe',
   name: 'Famille Exemple',
   owner_id,
+  trial_ends_at: null,
   family_members,
 })
 const account = { profiles: [{ display_name: 'Exemple' }], consents: [{ id: 1 }] }

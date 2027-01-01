@@ -49,7 +49,9 @@ export async function fakeServer(page: Page) {
       if (table === 'create_family') {
         const { name } = route.request().postDataJSON() as { name: string }
         const member = { user_id: USER_ID, profiles: { display_name: 'Exemple' } }
-        rows.families = [{ id: 'exemple', name, owner_id: USER_ID, family_members: [member] }]
+        rows.families = [
+          { id: 'exemple', name, owner_id: USER_ID, trial_ends_at: null, family_members: [member] },
+        ]
       }
       rows[table] = method === 'PATCH' ? [] : [{ id: 1, ...(route.request().postDataJSON() as object) }]
     }

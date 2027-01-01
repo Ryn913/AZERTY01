@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { readRequiredText } from '../../lib/requiredText'
@@ -13,8 +13,14 @@ const MAX_NAME_LENGTH = 50
 
 const focus = (element: HTMLElement | null) => element?.focus()
 
+type FamilySectionProps = {
+  userId: string
+  /** Ce que les autres fonctionnalités ajoutent au groupe. */
+  children?: (familyId: string, isOwner: boolean) => ReactNode
+}
+
 /** Le groupe de la personne connectée, ou de quoi en créer un. */
-export function FamilySection({ userId }: { userId: string }) {
+export function FamilySection({ userId, children }: FamilySectionProps) {
   const queryClient = useQueryClient()
   const queryKey = [PERSONAL_DATA, userId, 'family']
   /** Le dernier changement réussi. Son numéro remet à zéro les parties « Invitation » et « Gérer ». */
@@ -138,6 +144,7 @@ export function FamilySection({ userId }: { userId: string }) {
       ) : (
         owner && !isFull && <p className="mt-4">Pour inviter un proche, demander à {owner.firstName}.</p>
       )}
+      {children?.(family.id, isOwner)}
       <ManageSection
         key={`manage-${lastChange?.number}`}
         isOwner={isOwner}
