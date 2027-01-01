@@ -25,6 +25,29 @@ describe('recherche', () => {
     expect(first(query)).toEqual(expected)
   })
 
+  test.each([
+    ['st denis', 'Saint-Denis'],
+    ['St-Étienne', 'Saint-Étienne'],
+    ['st. malo', 'Saint-Malo'],
+    ['ste marie', 'Sainte-Marie'],
+    ['STE GENEVIEVE', 'Sainte-Geneviève-des-Bois'],
+    ['bourg st m', 'Bourg-Saint-Maurice'],
+  ])('« %s » trouve %s', (query, expected) => {
+    expect(names(query)[0]).toBe(expected)
+  })
+
+  test('les villes qui s’écrivent vraiment « St » restent trouvées', () => {
+    expect(names('st helens')).toEqual(['St Helens'])
+    expect(names('st albans')).toEqual(['St Albans'])
+    expect(names('st louis')).toEqual(expect.arrayContaining(['St. Louis', 'Saint-Louis']))
+  })
+
+  test('« st » seul reste le début d’un nom', () => {
+    expect(names('st')).toContain('Strasbourg')
+    expect(names('st').filter((name) => name.startsWith('Saint'))).toEqual([])
+    expect(names('ste').filter((name) => name.startsWith('Sainte'))).toEqual([])
+  })
+
   test('accepte les accents écrits en deux caractères, comme sur certains claviers', () => {
     expect(first('Évry'.normalize('NFD'))).toEqual(['Évry', '91', 'FR'])
   })

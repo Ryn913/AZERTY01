@@ -72,13 +72,30 @@ function rank({ keys }: SearchableCity, search: string) {
 
 export const MIN_SEARCH_LENGTH = 2
 
-/** Cherche sans tenir compte des accents, des majuscules, des tirets et des espaces. */
+const ABBREVIATIONS: Record<string, string> = { st: 'saint', ste: 'sainte' }
+
+/**
+ * Le texte cherché, puis le même avec « Saint » à la place de « St ». Les deux comptent : des villes
+ * s'écrivent vraiment « St ». Un dernier mot « st » reste tel quel : c'est peut-être le début de « Strasbourg ».
+ */
+function toSearches(query: string) {
+  const words = toWords(query)
+  const fullWords = words.map((word, index) =>
+    index < words.length - 1 ? (ABBREVIATIONS[word] ?? word) : word,
+  )
+  return [...new Set([words.join(''), fullWords.join('')])]
+}
+
+/**
+ * Cherche sans tenir compte des accents, des majuscules, des tirets et des espaces.
+ * « St » et « Ste » trouvent aussi « Saint » et « Sainte ».
+ */
 export function searchCities(cities: SearchableCity[], query: string): City[] {
-  const search = toWords(query).join('')
-  if (search.length < MIN_SEARCH_LENGTH) return []
+  const searches = toSearches(query)
+  if (searches[0]!.length < MIN_SEARCH_LENGTH) return []
 
   return cities
-    .map((item) => ({ city: item.city, rank: rank(item, search) }))
+    .map((item) => ({ city: item.city, rank: Math.min(...searches.map((search) => rank(item, search))) }))
     .filter((match) => match.rank < NO_MATCH)
     .sort((a, b) => a.rank - b.rank) // le tri garde l'ordre de la liste à rang égal
     .map((match) => match.city)
