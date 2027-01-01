@@ -1,7 +1,7 @@
 -- Personnes fictives : 1 propriétaire de la famille A et 2 membre de A, 3 sans groupe ni profil.
 -- Tout ce qui est propre à une personne contient « privé-1 », « privé-2 » ou « privé-3 ».
 begin;
-select plan(18);
+select plan(19);
 
 create function pg_temp.person(n int) returns uuid language sql immutable as $$
   select format('00000000-0000-0000-0000-00000000000%s', n)::uuid;
@@ -20,7 +20,7 @@ select results_eq(
      order by name $$,
   $$ select name collate "C" from unnest(array[
        'private.trials', 'public.consents', 'public.families', 'public.family_members', 'public.goal_parts',
-       'public.goal_progress', 'public.goals', 'public.iftar_meals', 'public.profiles'
+       'public.goal_progress', 'public.goals', 'public.iftar_meals', 'public.profiles', 'public.push_subscriptions'
      ]) as name $$,
   'Toutes les tables liées à une personne sont connues de export_my_data()'
 );
@@ -41,6 +41,8 @@ reset role;
 insert into public.family_members (user_id, family_id) select pg_temp.person(2), id from ids where name = 'A';
 insert into private.trials (user_id) values (pg_temp.person(1));
 
+insert into public.push_subscriptions (user_id, endpoint, public_key, auth_key)
+  select pg_temp.person(n), 'https://fcm.googleapis.com/privé-' || n, repeat('a', 87), repeat('a', 22) from generate_series(1, 2) as n;
 insert into public.goals (user_id, family_id, type, title, target, start_date, end_date) values
   (pg_temp.person(1), null, 'pages', 'Objectif privé-1', 300, '2027-02-08', '2027-03-09'),
   (pg_temp.person(2), null, 'pages', 'Objectif privé-2', 200, '2027-02-08', '2027-03-09'),
@@ -72,6 +74,7 @@ create function pg_temp.file(n int) returns jsonb language sql as $$ select cont
 select is(pg_temp.file(2) -> 'compte' ->> 'e-mail', 'privé-2@exemple.test', 'L''adresse e-mail');
 select is(pg_temp.file(2) -> 'compte' -> 'transmis par Google', '{"name": "Nom privé-2"}', 'Ce que Google a transmis');
 select is(pg_temp.file(2) -> 'appareils connectés' -> 0 ->> 'adresse IP', '192.0.2.2', 'Les appareils connectés');
+select is(pg_temp.file(2) -> 'appareils avec notifications' -> 0 ->> 'adresse d''envoi', 'https://fcm.googleapis.com/privé-2', 'Ceux avec notifications');
 select is(pg_temp.file(2) ->> 'prénom', 'Prénom privé-2', 'Le prénom');
 select is(pg_temp.file(2) -> 'accords' -> 0 ->> 'version', 'privé-2', 'Les accords');
 select is((pg_temp.file(2) -> 'groupe familial') - 'arrivée le', '{"nom": "Famille A", "propriétaire": false}', 'Le groupe');

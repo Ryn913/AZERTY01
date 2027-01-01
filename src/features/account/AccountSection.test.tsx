@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { createQueryClient } from '../../lib/queryClient'
 import { AccountSection } from './AccountSection'
 
@@ -93,6 +93,24 @@ test('connecté, montre le compte puis déconnecte cet appareil seulement', asyn
   expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
   expect(screen.queryByText('exemple@exemple.test')).toBeNull()
   await signInButton()
+})
+
+test('se déconnecter arrête aussi les notifications, sans dépendre d’elles', async () => {
+  const unsubscribe = vi.fn<() => Promise<boolean>>().mockRejectedValue(new Error('Exemple de panne'))
+  const registration = { pushManager: { getSubscription: async () => ({ unsubscribe }) } }
+  Object.assign(navigator, { serviceWorker: { getRegistration: async () => registration } })
+  vi.stubGlobal('PushManager', class {})
+  vi.stubGlobal('Notification', {})
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+  })
+  auth.getSession.mockResolvedValue(signedIn)
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+
+  await screen.findByText('Cet appareil est déconnecté.')
+  expect(unsubscribe).toHaveBeenCalledOnce()
 })
 
 test('refuser l’accord efface le compte, puis propose à nouveau de se connecter', async () => {

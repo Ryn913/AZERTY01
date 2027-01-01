@@ -33,7 +33,10 @@ export default defineConfig({
       },
       includeManifestIcons: false, // déjà dans la liste ci-dessous
       // Tout le site est gardé sur l'appareil, avec la liste des villes (txt) et la police arabe (woff2).
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,txt,woff2}'],
+        importScripts: ['notifications.js'], // affiche les notifications reçues : public/notifications.js
+      },
     }),
     securityHeadersPlugin(),
   ],
@@ -41,6 +44,6 @@ export default defineConfig({
     environment: 'jsdom',
     // Le vrai fichier de ce module virtuel : sous Windows, Vitest refuse son adresse sans disque (C:).
     alias: { 'virtual:pwa-register/react': 'vite-plugin-pwa/dist/client/dev/react.js' },
-    include: ['{src,scripts,worker}/**/*.test.{ts,tsx}'],
+    include: ['{src,scripts,supabase/functions,worker}/**/*.test.{ts,tsx}'],
   },
 })

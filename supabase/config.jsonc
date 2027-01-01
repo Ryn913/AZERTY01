@@ -10,5 +10,10 @@
   },
   // Services inutiles pour nous : aucun fichier n'est stocké sur le serveur.
   "storage": { "enabled": false },
-  "analytics": { "enabled": false }
+  "analytics": { "enabled": false },
+  // Une fonction absente de cette liste n'est pas mise en ligne.
+  "functions": {
+    // Une clé publique ou une session est demandée. La fonction vérifie ensuite les droits avec la base.
+    "notifications": { "verify_jwt": true }
+  }
 }

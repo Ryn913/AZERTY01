@@ -42,6 +42,8 @@ insert into auth.flow_state (id, user_id, auth_code, code_challenge_method, code
   select gen_random_uuid(), pg_temp.person(n), 'exemple-' || n, 's256', 'exemple', 'google', 'oauth' from generate_series(1, 4) as n;
 insert into public.profiles (id, display_name) select pg_temp.person(n), 'Prénom privé-' || n from generate_series(1, 3) as n;
 insert into public.consents (user_id, type, version) select pg_temp.person(n), 'account', '1' from generate_series(1, 3) as n;
+insert into public.push_subscriptions (user_id, endpoint, public_key, auth_key)
+  values (pg_temp.person(2), 'https://fcm.googleapis.com/privé-2', repeat('a', 87), repeat('a', 22));
 insert into private.trials (user_id) values (pg_temp.person(2));
 insert into private.failed_attempts (who) values (private.hash(pg_temp.person(2)::text));
 insert into private.recent_reports (who) values (private.hash(pg_temp.person(2)::text));
@@ -67,7 +69,7 @@ insert into public.iftar_meals (family_id, date, cook_id, menu)
 select set_eq('select pg_temp.traces(2)', array[
   'auth.users', 'auth.sessions', 'auth.audit_log_entries', 'auth.flow_state',
   'public.profiles', 'public.consents', 'public.family_members', 'public.goals', 'public.goal_progress',
-  'public.goal_parts', 'public.iftar_meals', 'private.trials', 'private.failed_attempts', 'private.recent_reports'
+  'public.goal_parts', 'public.iftar_meals', 'public.push_subscriptions', 'private.trials', 'private.failed_attempts', 'private.recent_reports'
 ], 'Avant : la personne est trouvée partout où elle est');
 create temp table before as select n, pg_temp.traces(n) as place from unnest(array[1, 3]) as n;
 

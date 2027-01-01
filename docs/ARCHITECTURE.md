@@ -90,6 +90,14 @@ Supabase (région UE)
 - L'application recalcule la liste à chaque ouverture et à chaque changement de réglage.
 - **Secours :** le bouton « Ajouter au calendrier » de la page « Mois » crée un fichier `.ics` sur l'appareil, avec la fin du suhoor (alerte 30 minutes avant) et l'iftar (alerte à l'heure). Le fichier est téléchargé, sauf dans l'application installée sur iPhone : un téléchargement y bloque l'écran, donc elle ouvre le menu de partage. Essayé sur téléphone le 31 décembre 2026.
 
+**Notifications, première étape.** Dans les réglages, une personne connectée active les notifications sur son appareil et s'envoie un essai. Le téléphone demande l'autorisation après cette explication, jamais au premier écran.
+
+- `public/notifications.js`, ajouté au service worker, affiche le message et ouvre la bonne page après un appui.
+- Le navigateur donne une adresse d'envoi chez Google, Apple, Mozilla ou Microsoft. Elle est gardée dans `push_subscriptions`, 10 appareils au plus par personne. La base refuse toute autre adresse : sinon, notre serveur pourrait être utilisé pour contacter un autre site.
+- Le message est chiffré pour cet appareil seulement : Google et Apple ne peuvent pas le lire. Le code est dans `supabase/functions/_shared/webPush.ts`, sans dépendance, et comparé à l'exemple de la norme RFC 8291.
+- Désactiver, se déconnecter ou supprimer le compte désinscrit d'abord l'appareil dans le navigateur : il ne reçoit plus rien, même sans Internet. L'adresse restée dans la base est effacée au plus tard à l'envoi suivant.
+- Un téléphone prêté passe à la personne qui active les notifications dessus.
+
 **Limites acceptées :** un rappel peut arriver en retard. Sur iPhone, il faut iOS 16.4 ou plus et l'application sur l'écran d'accueil.
 
 ### F2. Contenu du jour
@@ -181,7 +189,7 @@ Les noms techniques sont en anglais. Toutes les dates sont stockées en UTC.
 | `content_reports` | `day_number`, `message`, `created_at` | Équipe uniquement |
 | `subscriptions` | `family_id`, `payer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end` | Payeur ; les membres voient seulement l'état Premium |
 | `payment_events` | `stripe_event_id`, `type`, `processed_at` | Serveur uniquement |
-| `push_subscriptions` | `user_id`, `endpoint`, clés | Serveur et soi-même |
+| `push_subscriptions` | `user_id`, `endpoint`, `public_key`, `auth_key` | Serveur et soi-même |
 | `scheduled_reminders` | `user_id`, `send_at`, `type`, `sent_at` | Serveur et soi-même |
 
 ### Règles garanties par la base
@@ -238,6 +246,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `export_my_data()` | Retourne les données de la personne, et rien sur ses proches |
 | `delete_my_account()` | Supprime son propre compte et toutes ses traces. Refusé au propriétaire d'un groupe |
 | `cancel_sign_up()` | Refus de l'accord : efface son propre compte, seulement s'il n'a pas encore de profil |
+| `save_push_subscription(endpoint, public_key, auth_key)` | Inscrit l'appareil pour les notifications, avec un accord actif |
 | `report_content(day_number, message)` | Sans compte : signale une erreur dans une fiche publiée |
 
 ### Edge Functions (secrets ou services externes)
@@ -247,6 +256,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 | `create-checkout` | Utilisateur connecté, membre du groupe | Ouvre la page de paiement Stripe |
 | `customer-portal` | Payeur uniquement | Factures, carte et résiliation |
 | `stripe-webhook` | Signature Stripe vérifiée | Met à jour l'abonnement |
+| `notifications` | Utilisateur connecté, ses propres appareils | Donne la clé publique d'envoi et envoie une notification d'essai |
 | `send-reminders` | Secret interne | Envoie les notifications dues |
 | `delete-account` | Utilisateur connecté, confirmation | Supprime le compte et traite l'abonnement en cours |
 
@@ -281,7 +291,7 @@ Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'ac
 - **Retirer l'accord :** possible à tout moment au même endroit. Le prénom et la preuve de l'accord restent jusqu'à la suppression du compte.
 - **Âge :** la base ne garde pas l'âge. La déclaration « au moins 15 ans » fait partie du texte accepté.
 - **Changer le texte** de `ConsentForm.tsx` : changer aussi la version dans `profile.ts`. L'accord est alors demandé à nouveau.
-- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. Pour les objectifs, les repas et les courses, une règle RLS le vérifie avec `private.has_consent()` ; sans accord, on peut encore les lire et les effacer. À faire aussi pour les rappels.
+- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. Pour les objectifs, les repas et les courses, une règle RLS le vérifie avec `private.has_consent()` ; sans accord, on peut encore les lire et les effacer. Retirer son accord efface aussi les appareils inscrits aux notifications. À faire encore pour les heures de rappel.
 
 **À faire avant l'ouverture :** faire relire le texte de l'accord. Il est provisoire.
 
@@ -315,6 +325,7 @@ L'offre intégrée de Supabase ne suffit pas pour envoyer des codes de connexion
 
 - Le dépôt est public : aucun secret, aucune donnée réelle, aucune sauvegarde dedans.
 - Secrets stockés dans Supabase et GitHub Actions uniquement.
+- `PUSH_KEYS` : les clés d'envoi des notifications, créées par `scripts/create-push-keys.ts`. Chaque base a les siennes. Les changer oblige chaque personne à activer à nouveau les notifications.
 - `.env.example` ne contient que des noms et des valeurs fictives.
 - Les variables `VITE_*` sont visibles par tous : jamais de secret dedans.
 
@@ -395,6 +406,12 @@ Supabase installe les nouvelles migrations après chaque fusion sur `main`. Aucu
 | Deploy to production | Activé, branche `main`. Ici, « production » veut dire la base de test |
 | Automatic branching | Désactivé : offre payante |
 
+La même opération met en ligne les Edge Functions écrites dans `supabase/config.jsonc`. Leurs secrets se collent sur le site de Supabase, dans « Edge Functions » puis « Secrets » :
+
+| Secret | Valeur |
+|---|---|
+| `PUSH_KEYS` | Le résultat de `scripts/create-push-keys.ts` |
+
 Réglages de la connexion Google. L'identifiant et le secret Google se collent directement dans Supabase, jamais dans le dépôt.
 
 | Où | Réglage | Valeur |
@@ -441,3 +458,5 @@ La base locale n'a pas d'accès Google : le bouton y mène à une page d'erreur 
 - [Cloudflare : fichiers statiques](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations)
 - [Adhan JS](https://github.com/batoulapps/adhan-js)
 - [Notifications web sur iPhone](https://documentation.onesignal.com/docs/en/web-push-for-ios)
+- [Notifications web : chiffrement (RFC 8291)](https://www.rfc-editor.org/rfc/rfc8291) et [signature (RFC 8292)](https://www.rfc-editor.org/rfc/rfc8292)
+- [Supabase : mise en ligne depuis GitHub](https://supabase.com/docs/guides/deployment/branching/github-integration)
