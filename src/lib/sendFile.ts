@@ -14,9 +14,9 @@ export function downloadFile(file: File) {
 }
 
 /** Ouvre le menu de partage de l'appareil. Donne `false` si ce n'est pas possible. */
-export async function shareFile(file: File) {
+export async function share(data: ShareData) {
   try {
-    await navigator.share({ files: [file] })
+    await navigator.share(data)
     return true
   } catch (error) {
     // Menu fermé sans partager, ou déjà ouvert par un premier appui : ce ne sont pas des erreurs.

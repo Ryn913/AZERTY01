@@ -6,15 +6,14 @@ import { isInAppBrowser } from '../../lib/inAppBrowser'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { GoogleLogo } from './GoogleLogo'
 import { ProfileSection } from './ProfileSection'
-import { ACCOUNT_KEY, useAccount } from './useAccount'
+import { ACCOUNT_KEY, isBackFromGoogle, useAccount } from './useAccount'
 
 const focus = (element: HTMLElement | null) => element?.focus()
 
 /** Connexion et déconnexion. Le reste de l'application marche sans compte. */
 export function AccountSection() {
   const queryClient = useQueryClient()
-  // Google renvoie ici avec un code, ou avec une erreur si la personne a refusé.
-  const [isBackFromGoogle] = useState(() => /[?&#](code|error)=/.test(window.location.href))
+  const [isBack] = useState(isBackFromGoogle)
   const [isErased, setIsErased] = useState(false)
 
   const { data: account, errorUpdateCount, isFetching, refetch } = useAccount()
@@ -31,10 +30,10 @@ export function AccountSection() {
   const isRead = account !== undefined
   useEffect(() => {
     // Sinon, recharger la page afficherait encore le résultat de l'ancien essai.
-    if (isRead && isBackFromGoogle) {
+    if (isRead && isBack) {
       window.history.replaceState(window.history.state, '', window.location.pathname)
     }
-  }, [isRead, isBackFromGoogle])
+  }, [isRead, isBack])
 
   return (
     <section className="mt-10 border-t border-moon pt-8 wrap-anywhere">
@@ -50,7 +49,7 @@ export function AccountSection() {
         <>
           {/* Au retour de Google, le focus montre le résultat, plus bas dans l'écran. */}
           <p
-            ref={isBackFromGoogle ? focus : undefined}
+            ref={isBack ? focus : undefined}
             tabIndex={-1}
             className="mt-1 outline-none"
           >
@@ -79,7 +78,7 @@ export function AccountSection() {
               {isErased ? 'Le compte est effacé.' : 'Cet appareil est déconnecté.'}
             </p>
           ) : (
-            isBackFromGoogle && (
+            isBack && (
               <p ref={focus} tabIndex={-1} className="mt-1 font-semibold text-night outline-none">
                 La connexion avec Google n’a pas abouti. Il est possible de réessayer.
               </p>
@@ -93,7 +92,7 @@ export function AccountSection() {
               title="Pour se connecter, ouvrir cette page dans Safari ou Chrome."
               reason="Google refuse la connexion à l’intérieur d’une autre application."
               browser="Safari ou Chrome"
-              path="/reglages"
+              path={window.location.pathname + window.location.hash}
             />
           ) : (
             <SignInButton />
