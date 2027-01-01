@@ -110,6 +110,9 @@ Supabase (région UE)
 ### F3. Groupe familial et objectifs
 
 - Un groupe a un propriétaire et jusqu'à 6 membres.
+- **Écran « Ma famille »** (`/famille`) : sans compte ou sans accord, il mène à `/reglages#compte`. Sans groupe, il permet d'en créer un. Sinon, il montre les membres et les places restantes.
+- La liste est relue à chaque ouverture de l'écran. Hors ligne, l'application garde la dernière liste seulement tant qu'elle reste ouverte.
+- Si la réponse se perd pendant la création, l'application relit le groupe : il n'est jamais créé deux fois.
 - Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
 - **Plan de lecture** (`src/features/goals/readingPlan.ts`) : ce qui reste à lire est réparti en parts entières sur les jours qui restent, et recalculé chaque jour. S'il y a un reste, les premiers jours en prennent un de plus. La part du jour ne change pas pendant qu'on lit.
@@ -190,12 +193,12 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 
 | Fonction | Rôle |
 |---|---|
-| `create_family(name)` | Crée le groupe et ajoute le propriétaire |
+| `create_family(name)` | Avec un accord actif : crée le groupe et ajoute le propriétaire |
 | `start_trial(family_id)` | Démarre l'essai une seule fois |
 | `create_invitation(family_id)` | Propriétaire seulement : crée un lien et retourne le jeton une seule fois |
 | `revoke_invitation(invitation_id)` | Propriétaire seulement : annule un lien |
 | `preview_invitation(token)` | Montre seulement le nom du groupe et de la personne qui invite |
-| `accept_invitation(token)` | Vérifie la validité et la limite, puis ajoute le membre |
+| `accept_invitation(token)` | Vérifie le lien, l'accord et la limite, puis ajoute le membre |
 | `leave_family(family_id)` et `remove_member(family_id, user_id)` | Gèrent les départs |
 | `set_active_goal(goal_id)` | Choisit l'objectif modifiable en version gratuite |
 | `export_my_data()` | Retourne les données de la personne |
@@ -228,7 +231,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 
 Le bouton est dans l'écran « Réglages », partie « Compte ».
 
-- Google renvoie un code à usage unique (PKCE). Ce code est inutile sans une clé gardée sur l'appareil.
+- Google renvoie un code à usage unique (PKCE). Ce code est inutile sans une clé gardée sur l'appareil. Il est lu dès l'ouverture : changer d'écran juste après ne perd pas la connexion.
 - La session reste sur l'appareil et se renouvelle seule. On reste connecté après avoir fermé l'application, même hors ligne.
 - « Se déconnecter » concerne cet appareil seulement et marche hors ligne.
 - Si le serveur ne répond pas en 10 secondes, l'application dit qu'elle ne peut pas vérifier le compte. Elle ne dit pas que la personne est déconnectée.
@@ -242,7 +245,7 @@ Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'ac
 - **Retirer l'accord :** possible à tout moment au même endroit. Le prénom et la preuve de l'accord restent jusqu'à la suppression du compte.
 - **Âge :** la base ne garde pas l'âge. La déclaration « au moins 15 ans » fait partie du texte accepté.
 - **Changer le texte** de `ConsentForm.tsx` : changer aussi la version dans `profile.ts`. L'accord est alors demandé à nouveau.
-- **Règle pour la suite :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif.
+- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. À faire aussi pour les objectifs, les repas et les rappels.
 
 **À faire avant l'ouverture :** faire relire le texte de l'accord. Il est provisoire.
 

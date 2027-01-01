@@ -1,6 +1,6 @@
 -- Personnes fictives : 1 et 3 dans la famille A, 2 dans la famille B, les autres sans groupe.
 begin;
-select plan(33);
+select plan(36);
 
 create function pg_temp.person(n int) returns uuid language sql immutable as $$
   select format('00000000-0000-0000-0000-00000000000%s', n)::uuid;
@@ -12,6 +12,7 @@ $$;
 
 insert into auth.users (id) select pg_temp.person(n) from generate_series(1, 8) as n;
 insert into public.profiles (id, display_name) select pg_temp.person(n), 'Exemple ' || n from generate_series(1, 8) as n;
+insert into public.consents (user_id, type, version) select pg_temp.person(n), 'account', 'exemple' from generate_series(1, 8) as n;
 
 -- Créer un groupe
 select pg_temp.log_in(1);
@@ -26,6 +27,20 @@ select public.create_family('Famille B');
 reset role;
 insert into public.family_members (user_id, family_id)
   select pg_temp.person(3), id from public.families where name = 'Famille A';
+
+-- Pas de groupe sans accord actif : jamais donné (4), ou retiré (5)
+delete from public.consents where user_id = pg_temp.person(4);
+update public.consents set withdrawn_at = now() where user_id = pg_temp.person(5);
+select pg_temp.log_in(4);
+insert into public.consents (type, version) values ('autre', 'exemple');
+select throws_ok($$ select public.create_family('Sans accord') $$, 'PGRST',
+  '{"code" : "CONSENT_REQUIRED", "message" : "Il faut d''abord donner son accord."}', 'Sans accord, pas de groupe');
+reset role;
+select pg_temp.log_in(5);
+select throws_ok($$ select public.create_family('Accord retiré') $$, 'PGRST',
+  '{"code" : "CONSENT_REQUIRED", "message" : "Il faut d''abord donner son accord."}', 'Accord retiré, pas de groupe');
+reset role;
+select is_empty($$ select * from public.families where name in ('Sans accord', 'Accord retiré') $$, 'Rien n''est enregistré');
 
 -- Propriétaire et membre de A, puis B, puis une personne sans groupe
 select pg_temp.log_in(1);

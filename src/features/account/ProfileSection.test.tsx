@@ -140,6 +140,13 @@ test('réessayer après une coupure : l’accord déjà enregistré ne bloque pa
   await screen.findByText('C’est enregistré.')
 })
 
+test('accord enregistré mais pas le prénom : les redemande', async () => {
+  base[READ_CONSENT] = () => [{ id: 1 }]
+  open()
+  expect((await firstName()).value).toBe('')
+  screen.getByRole('button', { name: 'Accepter et continuer' })
+})
+
 test('refuser n’enregistre rien et efface le compte', async () => {
   open()
   await fillIn()

@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RetryMessage } from '../../components/RetryMessage'
 import { ConsentForm } from './ConsentForm'
 import type { Profile } from './profile'
+import { profileKey, useProfile } from './useAccount'
 
 const focus = (element: HTMLElement | null) => element?.focus()
 
@@ -14,15 +15,9 @@ type ProfileSectionProps = {
 /** Le prénom et l'accord de la personne connectée. Sans accord, rien d'autre n'est enregistré. */
 export function ProfileSection({ userId, onErased }: ProfileSectionProps) {
   const queryClient = useQueryClient()
-  const queryKey = ['profile', userId]
+  const queryKey = profileKey(userId)
 
-  const { data: profile, errorUpdateCount, isFetching, refetch } = useQuery({
-    queryKey,
-    queryFn: async () => (await import('./profile')).readProfile(userId),
-    // Hors ligne, le dit tout de suite au lieu d'attendre.
-    networkMode: 'always',
-    refetchOnReconnect: true,
-  })
+  const { data: profile, errorUpdateCount, isFetching, refetch } = useProfile(userId)
   const accept = useMutation({
     mutationFn: async (firstName: string) => (await import('./profile')).giveConsent(firstName),
     networkMode: 'always',
@@ -110,9 +105,12 @@ export function ProfileSection({ userId, onErased }: ProfileSectionProps) {
   return (
     <>
       {accept.isSuccess && (
-        <p ref={focus} tabIndex={-1} className="mt-4 font-semibold text-night outline-none">
-          C’est enregistré.
-        </p>
+        <>
+          <p ref={focus} tabIndex={-1} className="mt-4 font-semibold text-night outline-none">
+            C’est enregistré.
+          </p>
+          <p>Pour créer ou voir un groupe, appuyer sur «&nbsp;Ma famille&nbsp;» en bas de l’écran.</p>
+        </>
       )}
       <p className="mt-1">
         Prénom : <strong className="text-night">{profile.firstName}</strong>

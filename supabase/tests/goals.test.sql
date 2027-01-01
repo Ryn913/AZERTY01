@@ -65,6 +65,7 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 insert into auth.users (id) select pg_temp.person(n) from generate_series(1, 4) as n;
 insert into public.profiles (id, display_name) select pg_temp.person(n), 'Exemple ' || n from generate_series(1, 4) as n;
+insert into public.consents (user_id, type, version) select pg_temp.person(n), 'account', 'exemple' from generate_series(1, 4) as n;
 select pg_temp.log_in(1);
 insert into ids values ('A', public.create_family('Famille A'));
 reset role;
