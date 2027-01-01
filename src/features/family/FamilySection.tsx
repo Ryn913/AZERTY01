@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { readRequiredText } from '../../lib/requiredText'
-import type { Family } from './family'
+import type { Family, FamilyChange } from './family'
 import { InviteSection } from './InviteSection'
+import { ManageSection } from './ManageSection'
 
 /** Mêmes limites que dans la base. */
 const MAX_MEMBERS = 6
@@ -16,6 +17,8 @@ const focus = (element: HTMLElement | null) => element?.focus()
 export function FamilySection({ userId }: { userId: string }) {
   const queryClient = useQueryClient()
   const queryKey = [PERSONAL_DATA, userId, 'family']
+  /** Le dernier changement réussi. Son numéro remet à zéro les parties « Invitation » et « Gérer ». */
+  const [lastChange, setLastChange] = useState<{ change: FamilyChange; number: number }>()
 
   const { data: family, isError, errorUpdateCount, isFetching, refetch } = useQuery({
     queryKey,
@@ -33,10 +36,41 @@ export function FamilySection({ userId }: { userId: string }) {
       // Une lecture commencée avant la création dirait encore « pas de groupe ».
       await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData<Family>(queryKey, created)
+      change.reset()
+      setLastChange(undefined)
     },
     // Le groupe existe peut-être quand même, ou l'accord a été retiré sur un autre appareil.
-    onError: () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] }),
+    onError: () => refreshAll(),
   })
+  const change = useMutation({
+    mutationKey: queryKey,
+    mutationFn: async ({ family, change }: { family: Family; change: FamilyChange }) =>
+      (await import('./family')).changeFamily(family, change),
+    networkMode: 'always',
+    onSuccess: async (changed, { change }) => {
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData<Family | null>(queryKey, changed)
+      create.reset()
+      setLastChange((last) => ({ change, number: (last?.number ?? 0) + 1 }))
+      // Les liens d'invitation ont pu être annulés.
+      void refreshAll()
+    },
+    // C'est peut-être fait quand même, ou le groupe a changé sur un autre appareil.
+    onError: () => refreshAll(),
+  })
+  const refreshAll = () => queryClient.invalidateQueries({ queryKey: [PERSONAL_DATA, userId] })
+  // `isPending` change un peu trop tard pour arrêter un double clic rapide.
+  const isFree = () => queryClient.isMutating({ mutationKey: queryKey }) === 0
+  const success = lastChange && (
+    <p
+      key={`message-${lastChange.number}`}
+      ref={focus}
+      tabIndex={-1}
+      className="mb-4 font-semibold wrap-anywhere text-night outline-none"
+    >
+      {successMessage(lastChange.change)}
+    </p>
+  )
 
   if (family === undefined) {
     return errorUpdateCount > 0 ? (
@@ -51,19 +85,27 @@ export function FamilySection({ userId }: { userId: string }) {
   }
 
   if (family === null) {
+    const hasLeft = lastChange?.change.type === 'leave' || lastChange?.change.type === 'delete'
     return (
-      <CreateForm
-        isSaving={create.isPending}
-        hasFailed={create.isError}
-        onCreate={(name) => {
-          // `create.isPending` change un peu trop tard pour arrêter un double clic rapide.
-          if (queryClient.isMutating({ mutationKey: queryKey }) === 0) create.mutate(name)
-        }}
-      />
+      <>
+        {hasLeft
+          ? success
+          : change.isError && (
+              <p className="mb-4 font-semibold text-night">Ce compte n’a plus de groupe.</p>
+            )}
+        <CreateForm
+          isSaving={create.isPending}
+          hasFailed={create.isError}
+          onCreate={(name) => {
+            if (isFree()) create.mutate(name)
+          }}
+        />
+      </>
     )
   }
 
   const owner = family.members.find((member) => member.isOwner)
+  const isOwner = owner?.id === userId
   const isFull = family.members.length >= MAX_MEMBERS
   return (
     <div className="wrap-anywhere">
@@ -74,6 +116,7 @@ export function FamilySection({ userId }: { userId: string }) {
             : 'Ce compte a déjà un groupe. Le voici.'}
         </p>
       )}
+      {success}
       <h2 className="text-xl font-bold text-night">{family.name}</h2>
       <Seats taken={family.members.length} />
       <ul className="mt-6 divide-y divide-moon border-y border-moon">
@@ -90,13 +133,36 @@ export function FamilySection({ userId }: { userId: string }) {
           Cette liste n’a pas pu être mise à jour. Vérifier la connexion Internet.
         </p>
       )}
-      {owner?.id === userId ? (
-        <InviteSection userId={userId} family={family} isFull={isFull} />
+      {isOwner ? (
+        <InviteSection key={`invite-${lastChange?.number}`} userId={userId} family={family} isFull={isFull} />
       ) : (
         owner && !isFull && <p className="mt-4">Pour inviter un proche, demander à {owner.firstName}.</p>
       )}
+      <ManageSection
+        key={`manage-${lastChange?.number}`}
+        isOwner={isOwner}
+        others={family.members.filter((member) => member.id !== userId)}
+        pending={change.isPending ? change.variables.change.type : undefined}
+        failed={change.isError ? change.variables.change.type : undefined}
+        onChange={(request) => {
+          if (isFree()) change.mutate({ family, change: request })
+        }}
+      />
     </div>
   )
+}
+
+function successMessage(change: FamilyChange) {
+  switch (change.type) {
+    case 'leave':
+      return 'Le départ est enregistré. Le groupe n’est plus visible avec ce compte.'
+    case 'delete':
+      return 'Le groupe est supprimé.'
+    case 'remove':
+      return `${change.member.firstName} ne fait plus partie du groupe.`
+    case 'transfer':
+      return `${change.member.firstName} est maintenant propriétaire du groupe.`
+  }
 }
 
 /** À quoi sert un groupe. */
