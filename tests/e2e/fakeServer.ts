@@ -3,7 +3,7 @@ import { expect, type Page, type Route } from '@playwright/test'
 const DATABASE = 'https://base-fictive.invalid'
 /** Où le navigateur garde la session. */
 export const SESSION_KEY = 'sb-base-fictive-auth-token'
-const USER_ID = '00000000-0000-0000-0000-000000000001'
+export const USER_ID = '00000000-0000-0000-0000-000000000001'
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -49,13 +49,23 @@ export async function fakeServer(page: Page) {
       if (table === 'create_family') {
         const { name } = route.request().postDataJSON() as { name: string }
         const member = { user_id: USER_ID, profiles: { display_name: 'Exemple' } }
-        rows.families = [{ name, owner_id: USER_ID, family_members: [member] }]
+        rows.families = [{ id: 'exemple', name, owner_id: USER_ID, family_members: [member] }]
       }
       rows[table] = method === 'PATCH' ? [] : [{ id: 1, ...(route.request().postDataJSON() as object) }]
     }
     return route.fulfill({ status: 204, headers: cors })
   })
-  return { calls, writes }
+  return { calls, writes, rows }
+}
+
+/** Remplace la réponse de la fausse base pour une fonction. Donne la liste des demandes reçues. */
+export async function answerFunction(page: Page, name: string, json: unknown, status = 200) {
+  const bodies: unknown[] = []
+  await page.context().route(`${DATABASE}/rest/v1/rpc/${name}`, (route) => {
+    if (route.request().method() === 'POST') bodies.push(route.request().postDataJSON())
+    return route.fulfill({ status, json, headers: cors })
+  })
+  return bodies
 }
 
 export async function signInWithGoogle(page: Page) {

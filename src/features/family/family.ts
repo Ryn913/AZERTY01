@@ -5,6 +5,7 @@ import { getSupabase } from '../../lib/supabase'
 
 const familySchema = z
   .object({
+    id: z.string(),
     name: z.string(),
     owner_id: z.string(),
     family_members: z.array(
@@ -14,6 +15,7 @@ const familySchema = z
   .nullable()
 
 export type Family = {
+  id: string
   name: string
   /** Du plus ancien au plus récent. */
   members: { id: string; firstName: string; isOwner: boolean }[]
@@ -25,7 +27,7 @@ export function readFamily(): Promise<Family | null> {
     const { data } = await getSupabase()
       .from('families')
       // « !family_id » : deux liens existent entre ces tables, les membres et le propriétaire.
-      .select('name, owner_id, family_members!family_id(user_id, profiles(display_name))')
+      .select('id, name, owner_id, family_members!family_id(user_id, profiles(display_name))')
       .order('joined_at', { referencedTable: 'family_members' })
       .abortSignal(signal)
       .maybeSingle()
@@ -33,6 +35,7 @@ export function readFamily(): Promise<Family | null> {
     const family = familySchema.parse(data)
     return (
       family && {
+        id: family.id,
         name: family.name,
         members: family.family_members.map((member) => ({
           id: member.user_id,

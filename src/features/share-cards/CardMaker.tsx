@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { downloadFile, isInstalledOnIphone, shareFile } from '../../lib/sendFile'
+import { downloadFile, isInstalledOnIphone, share } from '../../lib/sendFile'
 import type { CardText, Format } from './drawCard'
 
 const FORMAT_LABELS: Record<Format, string> = { story: 'Story', square: 'Carré' }
@@ -58,7 +58,7 @@ function CardImage({ text, format, name, firstName }: CardImageProps) {
   // Le menu de partage doit s'ouvrir juste après l'appui : l'image est déjà prête.
   const send = async (file: File) => {
     setMessage('')
-    if (canShare && (await shareFile(file))) return
+    if (canShare && (await share({ files: [file] }))) return
     if (isInstalledOnIphone()) {
       setMessage('L’image n’a pas pu être partagée. Réessayer, ou ouvrir l’application dans Safari.')
       return

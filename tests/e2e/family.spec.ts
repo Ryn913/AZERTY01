@@ -40,7 +40,9 @@ test('de la première visite au groupe créé', async ({ page }) => {
   expect(writes.slice(2)).toEqual(['POST create_family'])
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Famille Exemple' })).toBeVisible()
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Exemple (moi)Propriétaire du groupe'])
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
+    'Exemple (moi)Propriétaire du groupe',
+  ])
   await expect(page.getByText('Il reste 5 places sur 6.')).toBeVisible()
 
   // Après la déconnexion, le groupe n'est plus visible sur cet appareil.

@@ -4,6 +4,9 @@ import { PERSONAL_DATA } from '../../lib/queryClient'
 export const ACCOUNT_KEY = ['account']
 export const profileKey = (userId: string | undefined) => [PERSONAL_DATA, userId, 'profile']
 
+/** Google vient de ramener la personne, avec un code ou avec une erreur si elle a refusé. */
+export const isBackFromGoogle = () => /[?&#](code|error)=/.test(window.location.href)
+
 /** Le compte connecté sur cet appareil, ou `null`. */
 export function useAccount() {
   return useQuery({

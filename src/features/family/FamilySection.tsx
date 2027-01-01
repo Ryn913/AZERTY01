@@ -4,6 +4,7 @@ import { RetryMessage } from '../../components/RetryMessage'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import { readRequiredText } from '../../lib/requiredText'
 import type { Family } from './family'
+import { InviteSection } from './InviteSection'
 
 /** Mêmes limites que dans la base. */
 const MAX_MEMBERS = 6
@@ -62,6 +63,8 @@ export function FamilySection({ userId }: { userId: string }) {
     )
   }
 
+  const owner = family.members.find((member) => member.isOwner)
+  const isFull = family.members.length >= MAX_MEMBERS
   return (
     <div className="wrap-anywhere">
       {create.data && (
@@ -86,6 +89,11 @@ export function FamilySection({ userId }: { userId: string }) {
         <p className="mt-4">
           Cette liste n’a pas pu être mise à jour. Vérifier la connexion Internet.
         </p>
+      )}
+      {owner?.id === userId ? (
+        <InviteSection userId={userId} family={family} isFull={isFull} />
+      ) : (
+        owner && !isFull && <p className="mt-4">Pour inviter un proche, demander à {owner.firstName}.</p>
       )}
     </div>
   )

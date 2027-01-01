@@ -113,6 +113,9 @@ Supabase (région UE)
 - **Écran « Ma famille »** (`/famille`) : sans compte ou sans accord, il mène à `/reglages#compte`. Sans groupe, il permet d'en créer un. Sinon, il montre les membres et les places restantes.
 - La liste est relue à chaque ouverture de l'écran. Hors ligne, l'application garde la dernière liste seulement tant qu'elle reste ouverte.
 - Si la réponse se perd pendant la création, l'application relit le groupe : il n'est jamais créé deux fois.
+- **Inviter :** seul le propriétaire crée un lien. Le menu de partage du téléphone s'ouvre aussitôt ; le lien peut aussi être copié. « Annuler les liens » arrête tous les liens encore valables, sans retirer de membre.
+- **Rejoindre** (`/rejoindre#jeton`) : la page montre le nom du groupe et qui invite. La connexion et l'accord se font sur cette même page.
+- **Jeton :** il est placé après « # », donc le navigateur ne l'envoie ni à l'hébergeur ni à Google. Il reste sur l'appareil jusqu'à l'arrivée dans le groupe, ou jusqu'à un refus.
 - Chaque membre garde sa ville et sa date de début : il n'y a pas d'horaire commun au groupe.
 - Un objectif de lecture est découpé en parts, par exemple 30 juz. Chacun prend des parts et les coche.
 - **Plan de lecture** (`src/features/goals/readingPlan.ts`) : ce qui reste à lire est réparti en parts entières sur les jours qui restent, et recalculé chaque jour. S'il y a un reste, les premiers jours en prennent un de plus. La part du jour ne change pas pendant qu'on lit.
@@ -232,6 +235,7 @@ L'application lit et écrit avec le client Supabase. Les droits sont vérifiés 
 Le bouton est dans l'écran « Réglages », partie « Compte ».
 
 - Google renvoie un code à usage unique (PKCE). Ce code est inutile sans une clé gardée sur l'appareil. Il est lu dès l'ouverture : changer d'écran juste après ne perd pas la connexion.
+- Google ramène toujours à « Réglages ». Si une invitation attend sur l'appareil, la personne est aussitôt ramenée à cette invitation.
 - La session reste sur l'appareil et se renouvelle seule. On reste connecté après avoir fermé l'application, même hors ligne.
 - « Se déconnecter » concerne cet appareil seulement et marche hors ligne.
 - Si le serveur ne répond pas en 10 secondes, l'application dit qu'elle ne peut pas vérifier le compte. Elle ne dit pas que la personne est déconnectée.

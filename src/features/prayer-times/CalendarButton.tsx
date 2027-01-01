@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { downloadFile, isInstalledOnIphone, shareFile } from '../../lib/sendFile'
+import { downloadFile, isInstalledOnIphone, share } from '../../lib/sendFile'
 import { createCalendarFile, type Day } from './calendarFile'
 import type { City } from './city'
 
@@ -14,7 +14,7 @@ export function CalendarButton({ city, days }: { city: City; days: Day[] }) {
     if (!isInstalledOnIphone()) {
       downloadFile(file)
       setMessage('Fichier créé. L’ouvrir pour ajouter les horaires au calendrier.')
-    } else if (!(await shareFile(file))) {
+    } else if (!(await share({ files: [file] }))) {
       setMessage('Le fichier n’a pas pu être partagé. Réessayer, ou ouvrir l’application dans Safari.')
     }
   }
