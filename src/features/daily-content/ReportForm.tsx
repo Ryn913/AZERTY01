@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, type FormEvent } from 'react'
 import { withMaxWait } from '../../lib/queryClient'
+import { readRequiredText } from '../../lib/requiredText'
 
 /** Même limite que dans la base. */
 const MAX_LENGTH = 1000
@@ -29,15 +30,8 @@ export function ReportForm({ day }: { day: number }) {
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isPending) return
-    const field = event.currentTarget.elements.namedItem('message') as HTMLTextAreaElement
-    const message = field.value.trim()
-    if (message) {
-      mutate(message)
-    } else {
-      // Des espaces seuls : le navigateur demande alors de remplir le champ.
-      field.value = ''
-      field.reportValidity()
-    }
+    const message = readRequiredText(event.currentTarget, 'message')
+    if (message) mutate(message)
   }
 
   if (isSuccess) {

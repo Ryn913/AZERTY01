@@ -1,4 +1,5 @@
 import { useId, type FormEvent, type ReactNode } from 'react'
+import { readRequiredText } from '../../lib/requiredText'
 
 /** Même limite que dans la base. */
 const MAX_LENGTH = 50
@@ -23,15 +24,8 @@ export function ConsentForm({ firstName, isSaving, hasFailed, onAccept, children
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isSaving) return
-    const field = event.currentTarget.elements.namedItem('firstName') as HTMLInputElement
-    const name = field.value.trim()
-    if (name) {
-      onAccept(name)
-    } else {
-      // Des espaces seuls : le navigateur demande alors de remplir le champ.
-      field.value = ''
-      field.reportValidity()
-    }
+    const name = readRequiredText(event.currentTarget, 'firstName')
+    if (name) onAccept(name)
   }
 
   return (

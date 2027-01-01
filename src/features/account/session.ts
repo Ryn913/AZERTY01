@@ -6,11 +6,18 @@ import { getSupabase } from '../../lib/supabase'
 export type Account = { id: string; email: string }
 
 /**
- * Donne le compte connecté sur cet appareil, ou `null`. Termine aussi la connexion au retour de Google.
+ * Donne le compte connecté sur cet appareil, ou `null`. Termine aussi la connexion
+ * si l'adresse contient le code donné par Google.
  * Échoue si l'accès a expiré et que le serveur ne répond pas : la personne est peut-être encore connectée.
  */
-export async function readAccount(): Promise<Account | null> {
-  const { data, error } = await withMaxWait(() => getSupabase().auth.getSession())
+export async function readAccount(url: string): Promise<Account | null> {
+  const code = new URL(url).searchParams.get('code')
+  const { data, error } = await withMaxWait(async () => {
+    const { auth } = getSupabase()
+    // Un code refusé ou déjà utilisé ne change rien : le compte est lu juste après.
+    if (code) await auth.exchangeCodeForSession(code)
+    return auth.getSession()
+  })
   if (isAuthRetryableFetchError(error)) throw error
   return data.session && { id: data.session.user.id, email: data.session.user.email ?? '' }
 }

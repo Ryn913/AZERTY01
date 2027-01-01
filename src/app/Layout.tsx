@@ -4,16 +4,23 @@ import { BottomNav } from './BottomNav'
 import { UpdatePrompt } from './UpdatePrompt'
 
 export function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const previousPathname = useRef(pathname)
 
-  // Après un changement d'écran, le lecteur d'écran annonce le nouveau titre.
+  // Après un changement d'écran, le lecteur d'écran annonce le nouveau titre,
+  // ou la partie demandée par le lien, par exemple « /reglages#compte ».
   useEffect(() => {
     if (previousPathname.current === pathname) return
     previousPathname.current = pathname
-    mainRef.current?.querySelector('h1')?.focus()
-  }, [pathname])
+    const part = hash && document.getElementById(hash.slice(1))
+    if (part) {
+      part.scrollIntoView()
+      part.focus({ preventScroll: true })
+    } else {
+      mainRef.current?.querySelector('h1')?.focus()
+    }
+  }, [pathname, hash])
 
   return (
     <div className="flex min-h-dvh flex-col">

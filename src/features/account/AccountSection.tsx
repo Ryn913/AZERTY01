@@ -1,12 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { OpenInBrowser } from '../../components/OpenInBrowser'
 import { RetryMessage } from '../../components/RetryMessage'
 import { isInAppBrowser } from '../../lib/inAppBrowser'
+import { PERSONAL_DATA } from '../../lib/queryClient'
 import { GoogleLogo } from './GoogleLogo'
 import { ProfileSection } from './ProfileSection'
-
-const QUERY_KEY = ['account']
+import { ACCOUNT_KEY, useAccount } from './useAccount'
 
 const focus = (element: HTMLElement | null) => element?.focus()
 
@@ -17,22 +17,15 @@ export function AccountSection() {
   const [isBackFromGoogle] = useState(() => /[?&#](code|error)=/.test(window.location.href))
   const [isErased, setIsErased] = useState(false)
 
-  const { data: account, errorUpdateCount, isFetching, refetch } = useQuery({
-    queryKey: QUERY_KEY,
-    queryFn: async () => (await import('./session')).readAccount(),
-    // La session est gardée sur l'appareil : la relire est rapide et marche hors ligne.
-    staleTime: 0,
-    networkMode: 'always',
-    refetchOnReconnect: true,
-  })
+  const { data: account, errorUpdateCount, isFetching, refetch } = useAccount()
   const signOut = useMutation({
     mutationFn: async () => (await import('./session')).signOut(),
     networkMode: 'always',
     onSuccess: () => forgetAccount(),
   })
   const forgetAccount = () => {
-    queryClient.removeQueries({ queryKey: ['profile'] })
-    queryClient.setQueryData(QUERY_KEY, null)
+    queryClient.removeQueries({ queryKey: [PERSONAL_DATA] })
+    queryClient.setQueryData(ACCOUNT_KEY, null)
   }
 
   const isRead = account !== undefined
@@ -45,7 +38,14 @@ export function AccountSection() {
 
   return (
     <section className="mt-10 border-t border-moon pt-8 wrap-anywhere">
-      <h2 className="text-xl font-bold text-night">Compte</h2>
+      {/* Les autres écrans ouvrent cette partie avec « /reglages#compte ». */}
+      <h2
+        id="compte"
+        tabIndex={-1}
+        className="scroll-mt-5 text-xl font-bold text-night outline-none"
+      >
+        Compte
+      </h2>
       {account ? (
         <>
           {/* Au retour de Google, le focus montre le résultat, plus bas dans l'écran. */}

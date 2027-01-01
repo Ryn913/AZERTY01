@@ -19,6 +19,7 @@ const consentSchema = z.object({ id: z.number() }).nullable()
 export type Profile = {
   /** `null` si la personne n'a encore jamais donné son accord. */
   firstName: string | null
+  /** L'accord est actif et le prénom est enregistré. */
   hasConsent: boolean
 }
 
@@ -43,9 +44,11 @@ export function readProfile(userId: string): Promise<Profile> {
         .maybeSingle()
         .throwOnError(),
     ])
+    const firstName = profileSchema.parse(profile.data)?.display_name ?? null
     return {
-      firstName: profileSchema.parse(profile.data)?.display_name ?? null,
-      hasConsent: consentSchema.parse(consent.data) !== null,
+      firstName,
+      // Un accord sans prénom : l'enregistrement a été coupé entre les deux. Il est alors à refaire.
+      hasConsent: firstName !== null && consentSchema.parse(consent.data) !== null,
     }
   })
 }

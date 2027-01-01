@@ -15,6 +15,12 @@ export function withMaxWait<T>(ask: (signal: AbortSignal) => PromiseLike<T>) {
   return Promise.race([ask(signal), tooLate])
 }
 
+/**
+ * Début de la clé des données d'une personne, suivi de son identifiant. Elles sont relues
+ * ou oubliées toutes ensemble, par exemple à la déconnexion.
+ */
+export const PERSONAL_DATA = 'personal'
+
 // Au départ, TanStack Query se croit toujours connecté : sans cela, ouvrir l'application
 // hors ligne afficherait une panne du serveur.
 onlineManager.setOnline(navigator.onLine)

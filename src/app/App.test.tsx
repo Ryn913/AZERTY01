@@ -34,6 +34,7 @@ describe('navigation', () => {
   test.each([
     ['/', 'Aujourd’hui'],
     ['/mois', 'Mois'],
+    ['/famille', 'Ma famille'],
     ['/reglages', 'Réglages'],
   ])('%s ouvre l’écran « %s » et le signale dans la barre', (path, title) => {
     renderAt(path)
@@ -46,7 +47,7 @@ describe('navigation', () => {
   test('la barre fait passer d’un écran à l’autre', () => {
     renderAt('/')
 
-    for (const title of ['Mois', 'Réglages', 'Aujourd’hui']) {
+    for (const title of ['Mois', 'Ma famille', 'Réglages', 'Aujourd’hui']) {
       fireEvent.click(within(nav()).getByRole('link', { name: title }))
       expect(pageTitle().textContent).toBe(title)
       expect(currentLinks()).toEqual([title])

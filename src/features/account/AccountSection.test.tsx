@@ -6,6 +6,7 @@ import { createQueryClient } from '../../lib/queryClient'
 import { AccountSection } from './AccountSection'
 
 const auth = vi.hoisted(() => ({
+  exchangeCodeForSession: vi.fn<(code: string) => Promise<unknown>>(),
   getSession: vi.fn<() => Promise<unknown>>(),
   signInWithOAuth: vi.fn<(options: unknown) => Promise<unknown>>(),
   signOut: vi.fn<(options: unknown) => Promise<unknown>>(),
@@ -104,13 +105,22 @@ test('refuser l’accord efface le compte, puis propose à nouveau de se connect
   await signInButton()
 })
 
-test('au retour de Google, montre le compte', async () => {
-  auth.getSession.mockResolvedValue(signedIn)
+test('au retour de Google, termine la connexion puis montre le compte', async () => {
+  auth.exchangeCodeForSession.mockImplementation(async () => {
+    auth.getSession.mockResolvedValue(signedIn)
+  })
   open('/reglages?code=exemple')
 
   const account = await screen.findByText('exemple@exemple.test')
   expect(document.activeElement).toBe(account.parentElement)
   expect(window.location.search).toBe('')
+  expect(auth.exchangeCodeForSession.mock.calls).toEqual([['exemple']])
+})
+
+test('changer d’écran juste après Google ne perd pas la connexion', async () => {
+  open('/reglages?code=exemple')
+  window.history.replaceState(null, '', '/famille')
+  await waitFor(() => expect(auth.exchangeCodeForSession.mock.calls).toEqual([['exemple']]))
 })
 
 test.each(['?error=access_denied&error_description=Exemple', '?code=exemple', '#error=server_error'])(

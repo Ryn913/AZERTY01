@@ -10,7 +10,8 @@ export function getSupabase() {
   if (!config) throw new Error('Base non configurée : voir .env.example')
   client = createClient(config.url, config.publishableKey, {
     // Google renvoie un code à usage unique, inutile sans la clé gardée sur cet appareil.
-    auth: { flowType: 'pkce' },
+    // Il est lu par `readAccount`, et non ici : ce fichier arrive parfois après un changement d'écran.
+    auth: { flowType: 'pkce', detectSessionInUrl: false },
   })
   return client
 }

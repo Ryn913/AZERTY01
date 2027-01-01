@@ -1,6 +1,6 @@
 -- Personnes fictives : 1 propriétaire et 3 membre de la famille A, 2 propriétaire de B, les autres sans groupe.
 begin;
-select plan(34);
+select plan(36);
 
 create function pg_temp.person(n int) returns uuid language sql immutable as $$
   select format('00000000-0000-0000-0000-00000000000%s', n)::uuid;
@@ -16,6 +16,7 @@ $$;
 
 insert into auth.users (id) select pg_temp.person(n) from generate_series(1, 9) as n;
 insert into public.profiles (id, display_name) select pg_temp.person(n), 'Exemple ' || n from generate_series(1, 9) as n;
+insert into public.consents (user_id, type, version) select pg_temp.person(n), 'account', 'exemple' from generate_series(1, 9) as n;
 
 create temp table data (name text primary key, value text);
 grant all on data to anon, authenticated;
@@ -101,7 +102,15 @@ select is(public.preview_invitation(null) ->> 'code', 'INVITATION_INVALID', 'Un 
 
 -- Accepter
 reset role;
+update public.consents set withdrawn_at = now() where user_id = pg_temp.person(4);
 select pg_temp.log_in(4);
+select throws_ok(
+  $$ select public.accept_invitation(value) from data where name = 'token' $$,
+  'PGRST', '{"code" : "CONSENT_REQUIRED", "message" : "Il faut d''abord donner son accord."}',
+  'Sans accord actif, on ne rejoint pas le groupe'
+);
+select is_empty('select * from public.families', 'Rien n''est enregistré');
+insert into public.consents (type, version) values ('account', 'exemple');
 select is(
   (select public.accept_invitation(value) from data where name = 'token') ->> 'family_id',
   (select value from data where name = 'family A'), 'Une personne rejoint le groupe'
