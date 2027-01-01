@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PERSONAL_DATA } from '../../lib/queryClient'
 import type { Premium } from './premium'
+import { premiumKey, usePremium } from './usePremium'
 
 const focus = (element: HTMLElement | null) => element?.focus()
 const endFormat = new Intl.DateTimeFormat('fr-FR', {
@@ -16,16 +17,9 @@ type TrialSectionProps = { userId: string; familyId: string; isOwner: boolean }
 /** L'essai gratuit du groupe : tout le monde en voit la fin, seul le propriétaire le commence. */
 export function TrialSection({ userId, familyId, isOwner }: TrialSectionProps) {
   const queryClient = useQueryClient()
-  const queryKey = [PERSONAL_DATA, userId, 'premium', familyId]
+  const queryKey = premiumKey(userId, familyId)
 
-  const { data: premium, isError } = useQuery({
-    queryKey,
-    queryFn: async () => (await import('./premium')).readPremium(),
-    // L'essai a pu commencer ou finir depuis.
-    staleTime: 0,
-    networkMode: 'always',
-    refetchOnReconnect: true,
-  })
+  const { data: premium, isError } = usePremium(userId, familyId)
   const start = useMutation({
     mutationKey: queryKey,
     mutationFn: async () => (await import('./premium')).startTrial(familyId),
@@ -79,8 +73,8 @@ export function TrialSection({ userId, familyId, isOwner }: TrialSectionProps) {
         ) : (
           <>
             <p className="mt-1">
-              Pendant 7 jours, tout le groupe peut essayer le Premium&nbsp;: plusieurs objectifs communs et le
-              planning de l’iftar. Ces écrans sont encore en préparation.
+              Pendant 7 jours, tout le groupe peut remplir le planning de l’iftar. Le Premium aura aussi
+              plusieurs objectifs communs&nbsp;: cet écran est encore en préparation.
             </p>
             <p className="mt-2">
               Sans carte bancaire. Rien n’est prélevé ni effacé à la fin. L’essai se fait une seule fois.

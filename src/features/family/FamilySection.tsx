@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { RetryMessage } from '../../components/RetryMessage'
 import { PERSONAL_DATA } from '../../lib/queryClient'
@@ -6,6 +6,7 @@ import { readRequiredText } from '../../lib/requiredText'
 import type { Family, FamilyChange } from './family'
 import { InviteSection } from './InviteSection'
 import { ManageSection } from './ManageSection'
+import { familyKey, useFamily } from './useFamily'
 
 /** Mêmes limites que dans la base. */
 const MAX_MEMBERS = 6
@@ -22,18 +23,11 @@ type FamilySectionProps = {
 /** Le groupe de la personne connectée, ou de quoi en créer un. */
 export function FamilySection({ userId, children }: FamilySectionProps) {
   const queryClient = useQueryClient()
-  const queryKey = [PERSONAL_DATA, userId, 'family']
+  const queryKey = familyKey(userId)
   /** Le dernier changement réussi. Son numéro remet à zéro les parties « Invitation » et « Gérer ». */
   const [lastChange, setLastChange] = useState<{ change: FamilyChange; number: number }>()
 
-  const { data: family, isError, errorUpdateCount, isFetching, refetch } = useQuery({
-    queryKey,
-    queryFn: async () => (await import('./family')).readFamily(),
-    // Un proche a pu rejoindre le groupe depuis.
-    staleTime: 0,
-    networkMode: 'always',
-    refetchOnReconnect: true,
-  })
+  const { data: family, isError, errorUpdateCount, isFetching, refetch } = useFamily(userId)
   const create = useMutation({
     mutationKey: queryKey,
     mutationFn: async (name: string) => (await import('./family')).createFamily(name),

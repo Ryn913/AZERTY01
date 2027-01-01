@@ -134,6 +134,9 @@ Supabase (région UE)
 ### F4. Planning de l'iftar
 
 - Un repas par jour et par groupe : cuisinier, menu, notes, plus une liste de courses.
+- **Écran « Planning de l'iftar »** (`/iftar`) : une semaine à la fois, du lundi au dimanche, pendant les 30 jours du Ramadan. On y va depuis « Ma famille ». Les notes ne sont pas encore à l'écran.
+- L'écran relit le planning à l'ouverture, au retour dans l'application, puis toutes les 30 secondes. C'est plus simple qu'une connexion permanente, et suffisant pour un planning.
+- Seuls les champs changés sont envoyés : si un proche choisit le menu et un autre le cuisinier, les deux choix restent. Pour un même champ, le dernier enregistré compte.
 - Tous les membres remplissent le planning et la liste, pas seulement le propriétaire.
 - Seul un membre du groupe peut être cuisinier. S'il part, le repas reste, sans cuisinier.
 - La date d'un article coché vient du serveur. Si deux personnes cochent en même temps, la première compte.
@@ -265,7 +268,7 @@ Juste après Google, l'écran « Réglages » demande le prénom, l'âge et l'ac
 - **Retirer l'accord :** possible à tout moment au même endroit. Le prénom et la preuve de l'accord restent jusqu'à la suppression du compte.
 - **Âge :** la base ne garde pas l'âge. La déclaration « au moins 15 ans » fait partie du texte accepté.
 - **Changer le texte** de `ConsentForm.tsx` : changer aussi la version dans `profile.ts`. L'accord est alors demandé à nouveau.
-- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. Pour les objectifs, une règle RLS le vérifie avec `private.has_consent()` ; sans accord, on peut encore les lire et les effacer. À faire aussi pour les repas et les rappels.
+- **Règle :** groupe, objectifs, repas et rappels n'enregistrent rien sans un accord actif. Pour le groupe, la base le vérifie avec `private.require_consent()`. Pour les objectifs, les repas et les courses, une règle RLS le vérifie avec `private.has_consent()` ; sans accord, on peut encore les lire et les effacer. À faire aussi pour les rappels.
 
 **À faire avant l'ouverture :** faire relire le texte de l'accord. Il est provisoire.
 
