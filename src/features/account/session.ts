@@ -1,6 +1,7 @@
 // Chargé à part avec le client Supabase : les autres écrans n'attendent pas ce fichier.
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { withMaxWait } from '../../lib/queryClient'
+import { unsubscribe } from '../../lib/pushSubscription'
 import { getSupabase } from '../../lib/supabase'
 
 export type Account = { id: string; email: string }
@@ -35,5 +36,9 @@ export async function signInWithGoogle() {
 
 /** Déconnecte cet appareil seulement, même hors ligne : la session est d'abord effacée ici. */
 export async function signOut() {
+  // La personne suivante ne doit pas recevoir ses notifications.
+  await unsubscribe().catch(() => {
+    // Ne doit jamais empêcher la déconnexion.
+  })
   await getSupabase().auth.signOut({ scope: 'local' })
 }

@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "scripts", "tests", "worker", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "scripts", "supabase/functions", "tests", "worker", "vite.config.ts", "playwright.config.ts"]
 }
