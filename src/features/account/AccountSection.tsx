@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { OpenInBrowser } from '../../components/OpenInBrowser'
 import { RetryMessage } from '../../components/RetryMessage'
+import { isInAppBrowser } from '../../lib/inAppBrowser'
 import { GoogleLogo } from './GoogleLogo'
-import { isInAppBrowser } from './inAppBrowser'
 
 const QUERY_KEY = ['account']
 
@@ -73,7 +74,16 @@ export function AccountSection() {
           <p className="mt-1">
             Les horaires et le contenu du jour sont disponibles sans compte.
           </p>
-          {isInAppBrowser(navigator.userAgent) ? <OpenInBrowser /> : <SignInButton />}
+          {isInAppBrowser(navigator.userAgent) ? (
+            <OpenInBrowser
+              title="Pour se connecter, ouvrir cette page dans Safari ou Chrome."
+              reason="Google refuse la connexion à l’intérieur d’une autre application."
+              browser="Safari ou Chrome"
+              path="/reglages"
+            />
+          ) : (
+            <SignInButton />
+          )}
         </>
       ) : errorUpdateCount > 0 ? (
         <div className="mt-4">
@@ -117,35 +127,5 @@ function SignInButton() {
         )}
       </div>
     </>
-  )
-}
-
-/** Dans Instagram ou TikTok, Google refuse la connexion : il faut ouvrir un vrai navigateur. */
-function OpenInBrowser() {
-  const link = `${window.location.origin}/reglages`
-  const copy = useMutation({
-    mutationFn: () => navigator.clipboard.writeText(link),
-    networkMode: 'always',
-  })
-
-  return (
-    <div className="mt-4 rounded-lg border border-moon bg-white p-5 text-night">
-      <p className="font-semibold">Pour se connecter, ouvrir cette page dans Safari ou Chrome.</p>
-      <p className="mt-1">
-        Google refuse la connexion à l’intérieur d’une autre application. Appuyer sur le menu en
-        haut de l’écran (⋯ ou ⋮), puis sur « Ouvrir dans le navigateur ».
-      </p>
-      <button
-        type="button"
-        onClick={() => copy.mutate()}
-        className="mt-2 py-[0.625em] font-semibold underline underline-offset-4"
-      >
-        Copier le lien
-      </button>
-      <div role="status">
-        {copy.isSuccess && <p>Lien copié. Il reste à le coller dans Safari ou Chrome.</p>}
-        {copy.isError && <p className="wrap-anywhere">Adresse à recopier : {link}</p>}
-      </div>
-    </div>
   )
 }

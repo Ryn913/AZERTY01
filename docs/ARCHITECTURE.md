@@ -67,6 +67,10 @@ Supabase (région UE)
 
 - `vite-plugin-pwa` crée les fichiers d'installation et garde tout le site sur l'appareil, avec la liste des villes. Les réglages sont dans `vite.config.ts`.
 - Une nouvelle version se télécharge en arrière-plan. Elle remplace l'ancienne seulement après un accord, ou quand l'application est fermée puis rouverte.
+- **Guide d'installation** (`/installer`, dossier `src/features/install/`) : il montre les étapes selon le téléphone et le navigateur. Sur Android avec Chrome, un bouton ouvre directement l'installation, si Chrome la propose.
+- Dans les autres navigateurs, le guide donne le lien à ouvrir dans Safari ou Chrome. C'est aussi le cas du navigateur de Samsung : des installations y sont bloquées ou signalées comme dangereuses ([rapport d'avril 2026](https://intercom.help/progressier/en/articles/14648382-pwa-installation-on-samsung-internet-is-currently-broken)).
+- Les mots des menus viennent de l'aide d'[Apple](https://support.apple.com/fr-fr/guide/iphone/iphea86e5236/ios) et de [Google](https://support.google.com/chrome/answer/9658361?hl=fr), lues le 1er janvier 2027. À relire à chaque nouvelle version d'iOS.
+- **Téléphones anciens :** avant iOS 16.4, le guide dit que les rappels ne marcheront pas et propose le calendrier. Avant iOS 15.4 ou Chrome 92, l'application ne peut pas s'ouvrir : `public/rescue.js` l'explique à la place d'une page vide.
 - **Icône provisoire, en attendant le logo.** À remplacer ensemble dans `public/` : `icon.svg`, `icon-192.png`, `icon-512.png` et `apple-touch-icon.png` (180 px, pour l'iPhone).
 
 ### F1. Horaires et rappels
